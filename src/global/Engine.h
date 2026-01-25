@@ -13,10 +13,10 @@
 #define STR_ERR_BUFFER_SIZE 128
 #define STR_PATH_BUFFER_SIZE 256
 
-#define TEXTURE_FOLDER "content/images"
-#define MUSIC_FOLDER "content/music"
-#define SOUND_FOLDER "content/sounds"
-#define FONT_FOLDER "content/fonts"
+#define TEXTURE_FOLDER "../../content/images"
+#define MUSIC_FOLDER "../../content/music"
+#define SOUND_FOLDER "../../content/sounds"
+#define FONT_FOLDER "../../content/fonts"
 
 #define MUSIC_FREQUENCY 44100
 
