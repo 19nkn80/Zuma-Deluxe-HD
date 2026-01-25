@@ -441,9 +441,9 @@ int Level_Load(Level* level) {
         fclose(file); return 0;
     }
 
-    long c = 0;
+    int c = 0;
     float cx = 0.0f, cy = 0.0f;
-    if (fread(&c, sizeof(long), 1, file) != 1 ||
+    if (fread(&c, sizeof(int), 1, file) != 1 ||
         fread(&cx, sizeof(float), 1, file) != 1 ||
         fread(&cy, sizeof(float), 1, file) != 1) {
         if (dbg) { fprintf(dbg, "Level_Load: failed to read spiral header (c/cx/cy) on '%s'\n", path); fclose(dbg); }
@@ -454,25 +454,25 @@ int Level_Load(Level* level) {
     level->spiralStart.y = cy;
 
     if (c <= 1) {
-        if (dbg) { fprintf(dbg, "Level_Load: invalid spiral length c=%ld on '%s'\n", c, path); fclose(dbg); }
+        if (dbg) { fprintf(dbg, "Level_Load: invalid spiral length c=%d on '%s'\n", c, path); fclose(dbg); }
         fclose(file); return 0;
     }
 
-    level->spiralLen = c-1;
+    level->spiralLen = c - 1;
     level->spiral = malloc(sizeof(SpiralDot) * level->spiralLen);
     if (!level->spiral) {
-        if (dbg) { fprintf(dbg, "Level_Load: malloc failed for spiralLen=%ld\n", level->spiralLen); fclose(dbg); }
+        if (dbg) { fprintf(dbg, "Level_Load: malloc failed for spiralLen=%d\n", level->spiralLen); fclose(dbg); }
         fclose(file); return 0;
     }
 
-    long i;
+    int i;
     for (i = 0; i < level->spiralLen; i++) {
         unsigned char t1, t2, x, y;
         if (fread(&t1, 1, 1, file) != 1 ||
             fread(&t2, 1, 1, file) != 1 ||
             fread(&x, 1, 1, file) != 1 ||
             fread(&y, 1, 1, file) != 1) {
-            if (dbg) { fprintf(dbg, "Level_Load: failed to read spiral element %ld/%ld on '%s'\n", i, level->spiralLen, path); }
+            if (dbg) { fprintf(dbg, "Level_Load: failed to read spiral element %d/%d on '%s'\n", i, level->spiralLen, path); }
             free(level->spiral);
             fclose(file);
             if (dbg) fclose(dbg);
@@ -486,7 +486,7 @@ int Level_Load(Level* level) {
     }
 
     fclose(file);
-    if (dbg) { fprintf(dbg, "Level_Load: loaded spiral with len=%ld from '%s'\n", level->spiralLen, path); fclose(dbg); }
+    if (dbg) { fprintf(dbg, "Level_Load: loaded spiral with len=%d from '%s'\n", level->spiralLen, path); fclose(dbg); }
     return 1;
 }
 

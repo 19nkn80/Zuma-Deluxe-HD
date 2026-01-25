@@ -13,7 +13,9 @@
 #define STR_ERR_BUFFER_SIZE 128
 #define STR_PATH_BUFFER_SIZE 256
 
-#define /* content paths are resolved at runtime via Engine_SetContentPathFromExe() */
+#if 0
+/* content paths are resolved at runtime via Engine_SetContentPathFromExe() */
+#endif
 
 #define MUSIC_FREQUENCY 44100
 
