@@ -13,10 +13,7 @@
 #define STR_ERR_BUFFER_SIZE 128
 #define STR_PATH_BUFFER_SIZE 256
 
-#define TEXTURE_FOLDER "../../content/images"
-#define MUSIC_FOLDER "../../content/music"
-#define SOUND_FOLDER "../../content/sounds"
-#define FONT_FOLDER "../../content/fonts"
+#define /* content paths are resolved at runtime via Engine_SetContentPathFromExe() */
 
 #define MUSIC_FREQUENCY 44100
 
@@ -49,6 +46,9 @@ struct {
 	Font** 			fonts;
 	unsigned int 	fontsLen;
 
+	/* Base path to repository's content/ directory (set at startup). */
+	char contentPath[STR_PATH_BUFFER_SIZE];
+
 	bool fullScr;
 
 	/* Scores */
@@ -69,6 +69,9 @@ void Engine_PushError(const char*, const char*);
 void Engine_PushErrorCode(const char*, int);
 void Engine_PushErrorFile(const char*, const char*);
 void Engine_PushErrorFileCode(const char*, int);
+
+/* Set content path based on executable location. */
+void Engine_SetContentPathFromExe();
 
 int Engine_Init();
 void Engine_Destroy();

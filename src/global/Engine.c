@@ -1,5 +1,8 @@
 #include "Engine.h"
 
+#include <unistd.h>
+#include <string.h>
+
 // ==== Common ==== //
 void Engine_PushError(const char* header, const char* main) {
     char errMsg[STR_ERR_BUFFER_SIZE];
@@ -57,6 +60,9 @@ int Engine_Init() {
     engine.volMus = 1.0f;
     engine.volSnd = 1.0f;
 
+    /* Determine content path based on executable location */
+    Engine_SetContentPathFromExe();
+
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         Engine_PushError("SDL.dll graphics library initialization error:", 
                             SDL_GetError());
@@ -78,6 +84,24 @@ int Engine_Init() {
     }
 
     return 1;
+}
+
+void Engine_SetContentPathFromExe() {
+    char exePath[STR_PATH_BUFFER_SIZE];
+    ssize_t len = readlink("/proc/self/exe", exePath, STR_PATH_BUFFER_SIZE - 1);
+    if (len != -1) {
+        exePath[len] = '\0';
+        /* Trim to parent directory twice (executable in build/bin) */
+        for (int i = 0; i < 2; i++) {
+            char* slash = strrchr(exePath, '/');
+            if (!slash) break;
+            *slash = '\0';
+        }
+        snprintf(engine.contentPath, STR_PATH_BUFFER_SIZE, "%s/content", exePath);
+    } else {
+        /* Fallback to relative path */
+        snprintf(engine.contentPath, STR_PATH_BUFFER_SIZE, "../../content");
+    }
 }
 
 void Engine_Destroy() {
@@ -174,7 +198,7 @@ int Engine_TexturesLoad(const char** files, int n) {
 
     char path[STR_PATH_BUFFER_SIZE];
     for (int i = 0; i < n; i++) {
-        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", TEXTURE_FOLDER, files[i]);
+        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/images/%s", engine.contentPath, files[i]);
 
         engine.textures[i] = Engine_TextureLoad(path);
         if (!engine.textures[i]) 
@@ -213,14 +237,14 @@ Font* Engine_FontLoad(const char* fileName) {
     
     char path[STR_PATH_BUFFER_SIZE];
     
-    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s.png", FONT_FOLDER, fileName);
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/fonts/%s.png", engine.contentPath, fileName);
     font->texture = Engine_TextureLoad(path);
     if (!font->texture) {
         Engine_PushErrorFile(path, "");
         return NULL;
     }
 
-    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s.txt", FONT_FOLDER, fileName);
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/fonts/%s.txt", engine.contentPath, fileName);
     FILE* file = fopen(path, "r");
     if (!file) {
         Engine_PushErrorFile(path, "");
@@ -550,7 +574,7 @@ void Engine_DrawTextExtScale(const char* str, int fontID, float scale, SDL_Color
 
 int Engine_MusicLoad(const char* fileName) {
     char path[STR_PATH_BUFFER_SIZE];
-    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", MUSIC_FOLDER, fileName);
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/music/%s", engine.contentPath, fileName);
 
     engine.music = BASS_MusicLoad(
         FALSE, path, 0, 0, BASS_SAMPLE_LOOP, MUSIC_FREQUENCY);
@@ -587,7 +611,7 @@ int Engine_SoundsLoad(const char** files, int n) {
 
     for (int i = 0; i < n; i++) {
         char path[STR_PATH_BUFFER_SIZE];
-        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", SOUND_FOLDER, files[i]);
+        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/sounds/%s", engine.contentPath, files[i]);
 
         engine.sounds[i] = Engine_SoundLoad(path);
         if (!engine.sounds[i]) 
@@ -624,7 +648,7 @@ int Engine_SoundsSfxLoad(const char** files, int n) {
 
     for (int i = 0; i < n; i++) {
         char path[STR_PATH_BUFFER_SIZE];
-        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", SOUND_FOLDER, files[i]);
+        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/sounds/%s", engine.contentPath, files[i]);
 
         engine.soundsSfx[i] = Engine_SoundSfxLoad(path);
         if (!engine.soundsSfx[i]) 
