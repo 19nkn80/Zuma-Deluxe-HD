@@ -376,6 +376,17 @@ int LevelMgr_Free() {
 int Level_Load(Level* level) {
     char path[STR_PATH_BUFFER_SIZE];
 
+    /* Defensive checks */
+    FILE* dbg = fopen("/tmp/zuma_level_load.log", "a");
+    if (!level) {
+        if (dbg) { fprintf(dbg, "Level_Load: level==NULL\n"); fclose(dbg); }
+        return 0;
+    }
+    if (level->graphicsID < 0 || level->graphicsID >= (int)levelMgr.graphicsLen) {
+        if (dbg) { fprintf(dbg, "Level_Load: invalid graphicsID=%d (graphicsLen=%u)\n", level->graphicsID, levelMgr.graphicsLen); fclose(dbg); }
+        return 0;
+    }
+
     snprintf(
         path, STR_PATH_BUFFER_SIZE,
         "%s/%s/%s.jpg", 
@@ -409,42 +420,73 @@ int Level_Load(Level* level) {
         levelMgr.graphics[level->graphicsID].spiralFile
     );
     FILE* file = fopen(path, "rb");
-    if (!file)
+    if (!file) {
+        if (dbg) { fprintf(dbg, "Level_Load: failed to open spiral file '%s'\n", path); fclose(dbg); }
         return 0;
+    }
 
-    fseek(file, 0x10, SEEK_SET);
-    long count;
-    fread(&count, sizeof(long), 1, file);
-    fseek(file, 0x14 + count * 10, SEEK_SET);
+    if (fseek(file, 0x10, SEEK_SET) != 0) {
+        if (dbg) { fprintf(dbg, "Level_Load: fseek failed on '%s'\n", path); fclose(dbg); }
+        fclose(file); return 0;
+    }
 
-    long c;
-    float cx, cy;
+    long count = 0;
+    if (fread(&count, sizeof(long), 1, file) != 1) {
+        if (dbg) { fprintf(dbg, "Level_Load: fread count failed on '%s'\n", path); fclose(dbg); }
+        fclose(file); return 0;
+    }
 
-    fread(&c, sizeof(long), 1, file);
-    fread(&cx, sizeof(float), 1, file);
-    fread(&cy, sizeof(float), 1, file);
+    if (fseek(file, 0x14 + count * 10, SEEK_SET) != 0) {
+        if (dbg) { fprintf(dbg, "Level_Load: fseek to data failed (count=%ld) on '%s'\n", count, path); fclose(dbg); }
+        fclose(file); return 0;
+    }
+
+    long c = 0;
+    float cx = 0.0f, cy = 0.0f;
+    if (fread(&c, sizeof(long), 1, file) != 1 ||
+        fread(&cx, sizeof(float), 1, file) != 1 ||
+        fread(&cy, sizeof(float), 1, file) != 1) {
+        if (dbg) { fprintf(dbg, "Level_Load: failed to read spiral header (c/cx/cy) on '%s'\n", path); fclose(dbg); }
+        fclose(file); return 0;
+    }
 
     level->spiralStart.x = cx;
     level->spiralStart.y = cy;
 
+    if (c <= 1) {
+        if (dbg) { fprintf(dbg, "Level_Load: invalid spiral length c=%ld on '%s'\n", c, path); fclose(dbg); }
+        fclose(file); return 0;
+    }
+
     level->spiralLen = c-1;
     level->spiral = malloc(sizeof(SpiralDot) * level->spiralLen);
+    if (!level->spiral) {
+        if (dbg) { fprintf(dbg, "Level_Load: malloc failed for spiralLen=%ld\n", level->spiralLen); fclose(dbg); }
+        fclose(file); return 0;
+    }
 
     long i;
     for (i = 0; i < level->spiralLen; i++) {
-        char t1, t2, x, y;
-        fread(&t1, 1, 1, file);
-        fread(&t2, 1, 1, file);
-        fread(&x, 1, 1, file);
-        fread(&y, 1, 1, file);
+        unsigned char t1, t2, x, y;
+        if (fread(&t1, 1, 1, file) != 1 ||
+            fread(&t2, 1, 1, file) != 1 ||
+            fread(&x, 1, 1, file) != 1 ||
+            fread(&y, 1, 1, file) != 1) {
+            if (dbg) { fprintf(dbg, "Level_Load: failed to read spiral element %ld/%ld on '%s'\n", i, level->spiralLen, path); }
+            free(level->spiral);
+            fclose(file);
+            if (dbg) fclose(dbg);
+            return 0;
+        }
 
-        level->spiral[i].t1 = t1;
-        level->spiral[i].t2 = t2;
-        level->spiral[i].dx = (float)x / 100.0;
-        level->spiral[i].dy = (float)y / 100.0;
+        level->spiral[i].t1 = (char)t1;
+        level->spiral[i].t2 = (char)t2;
+        level->spiral[i].dx = (float)x / 100.0f;
+        level->spiral[i].dy = (float)y / 100.0f;
     }
 
     fclose(file);
+    if (dbg) { fprintf(dbg, "Level_Load: loaded spiral with len=%ld from '%s'\n", level->spiralLen, path); fclose(dbg); }
     return 1;
 }
 
