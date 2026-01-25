@@ -40,3 +40,12 @@ target_link_libraries(${PROJECT_NAME}
     ${CMAKE_SOURCE_DIR}/lib/bass-fx/libs/x86_64/libbass_fx.so
     m
 )
+
+# Copy the content/ subfolders into the build tree so runtime relative paths work
+add_custom_target(copy_content ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/content
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/copy_content.sh ${CMAKE_SOURCE_DIR}/content ${CMAKE_BINARY_DIR}/content
+    COMMENT "Copy regular files from content/ to ${CMAKE_BINARY_DIR}/content using rsync (skips symlinks)"
+)
+
+add_dependencies(${PROJECT_NAME} copy_content)

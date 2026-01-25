@@ -30,6 +30,12 @@ void Engine_PushErrorFile(const char* file, const char* main) {
         file
     );
     Engine_PushError(pathMsg, main);
+    /* also log to /tmp for headless debugging */
+    FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+    if (flog) {
+        fprintf(flog, "%s: %s\n", pathMsg, main);
+        fclose(flog);
+    }
 }
 
 void Engine_PushErrorFileCode(const char* file, int code) {
@@ -40,6 +46,11 @@ void Engine_PushErrorFileCode(const char* file, int code) {
         file
     );
     Engine_PushErrorCode(pathMsg, code);
+    FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+    if (flog) {
+        fprintf(flog, "%s: code=%d\n", pathMsg, code);
+        fclose(flog);
+    }
 }
 
 int Engine_Init() {
@@ -260,86 +271,155 @@ Font* Engine_FontLoad(const char* fileName) {
     int n;
     int errFlag = 0;
     char str[64];
+    /* track last parsed section/index for diagnostics */
+    char lastSection[64] = "<none>";
+    int lastIndex = -1;
 
     /* limit string reads to avoid buffer overflow */
-    while(fscanf(file, "%63s", str) != EOF) {
-        if (!fscanf(file, "%d", &n))
-            {errFlag = 1; break;}
+    while (fscanf(file, "%63s", str) != EOF) {
+        if (fscanf(file, "%d", &n) != 1) { errFlag = 1; break; }
 
         if (strcmp(str, "CharList") == 0) {
+            strncpy(lastSection, "CharList", sizeof(lastSection)-1);
+            lastIndex = -1;
             font->chars = (char*)malloc(sizeof(char) * n);
-            if (!font->chars)
-                {errFlag = 1; break;}
+            if (!font->chars) { errFlag = 1; break; }
 
             font->charsLen = n;
             for (int i = 0; i < n; i++) {
                 char temp;
-                if (!fscanf(file, " %c", &temp)) {errFlag = 1; break;}
+                lastIndex = i;
+                if (fscanf(file, " %c", &temp) != 1) { errFlag = 1; break; }
                 font->chars[i] = temp;
             }
         } else if (strcmp(str, "WidthList") == 0) {
+            strncpy(lastSection, "WidthList", sizeof(lastSection)-1);
+            lastIndex = -1;
             font->widthList = malloc(sizeof(int) * n);
-            if (!font->widthList)
-                {errFlag = 1; break;}
+            if (!font->widthList) { errFlag = 1; break; }
 
             for (int i = 0; i < n; i++) {
                 int temp;
-                if (!fscanf(file, "%d", &temp)) {errFlag = 1; break;}
+                lastIndex = i;
+                if (fscanf(file, "%d", &temp) != 1) { errFlag = 1; break; }
                 font->widthList[i] = temp;
             }
         } else if (strcmp(str, "RectList") == 0) {
+            strncpy(lastSection, "RectList", sizeof(lastSection)-1);
+            lastIndex = -1;
             font->rectList = malloc(sizeof(SDL_Rect) * n);
-            if (!font->rectList)
-                {errFlag = 1; break;}
+            if (!font->rectList) { errFlag = 1; break; }
 
             for (int i = 0; i < n; i++) {
                 SDL_Rect temp;
-                if (fscanf(file, "%d %d %d %d", 
-                        &temp.x, &temp.y, 
-                        &temp.w, &temp.h) != 4) {errFlag = 1; break;}
+                lastIndex = i;
+                if (fscanf(file, "%d %d %d %d", &temp.x, &temp.y, &temp.w, &temp.h) != 4) { errFlag = 1; break; }
                 font->rectList[i] = temp;
             }
         } else if (strcmp(str, "OffsetList") == 0) {
+            strncpy(lastSection, "OffsetList", sizeof(lastSection)-1);
+            lastIndex = -1;
             font->offsetList = malloc(sizeof(SDL_Point) * n);
-            if (!font->offsetList)
-                {errFlag = 1; break;}
+            if (!font->offsetList) { errFlag = 1; break; }
 
             for (int i = 0; i < n; i++) {
                 SDL_Point temp;
-                if (fscanf(file, "%d%d", 
-                    &temp.x, &temp.y) != 2) {errFlag = 1; break;}
+                lastIndex = i;
+                if (fscanf(file, "%d%d", &temp.x, &temp.y) != 2) { errFlag = 1; break; }
+                /* Clamp suspicious offset values and log them */
+                if (temp.x < -100 || temp.x > 100 || temp.y < -100 || temp.y > 100) {
+                    FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+                    if (flog) {
+                        fprintf(flog, "Warning: clamping offset in %s at %s[%d] from (%d,%d) to (0,0)\n", fileName, lastSection, lastIndex, temp.x, temp.y);
+                        fclose(flog);
+                    }
+                    temp.x = 0; temp.y = 0;
+                }
                 font->offsetList[i] = temp;
             }
         } else if (strcmp(str, "KerningPairs") == 0) {
-            font->kerningPairs = malloc(sizeof(font->kerningPairs) * n);
-            if (!font->kerningPairs)
-                {errFlag = 1; break;}
-
-            font->kerningPairsLen = n;
-
-            for (int i = 0; i < n; i++) {
-                char temp[3];
-                if (!fscanf(file, "%2s", temp)) {errFlag = 1; break;}        
-                font->kerningPairs[i].ch[0] = temp[0];
-                font->kerningPairs[i].ch[1] = temp[1];
+            /* Kerning pairs are optional/tolerant: on parse problems we log and skip them. */
+            strncpy(lastSection, "KerningPairs", sizeof(lastSection)-1);
+            lastIndex = -1;
+            font->kerningPairs = malloc(sizeof(*font->kerningPairs) * n);
+            if (!font->kerningPairs) {
+                FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+                if (flog) { fprintf(flog, "Warning: out of memory allocating kerningPairs for %s\n", fileName); fclose(flog); }
+                /* skip tokens */
+                for (int i = 0; i < n; i++) { char skipbuf[64]; if (fscanf(file, "%63s", skipbuf) != 1) break; }
+                font->kerningPairsLen = 0;
+            } else {
+                int readFailed = 0;
+                font->kerningPairsLen = n;
+                for (int i = 0; i < n; i++) {
+                    char tempbuf[64];
+                    lastIndex = i;
+                    if (fscanf(file, "%63s", tempbuf) != 1) { readFailed = 1; break; }
+                    /* extract up to two meaningful characters, stripping quotes and handling backslash escapes */
+                    char a = '\0', b = '\0';
+                    for (int t = 0; tempbuf[t] != '\0' && (a == '\0' || b == '\0'); t++) {
+                        char c = tempbuf[t];
+                        if (c == '"') continue;
+                        if (c == '\\' && tempbuf[t+1] != '\0') { t++; c = tempbuf[t]; }
+                        if (a == '\0') a = c;
+                        else if (b == '\0') b = c;
+                    }
+                    font->kerningPairs[i].ch[0] = a;
+                    font->kerningPairs[i].ch[1] = b;
+                }
+                if (readFailed) {
+                    FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+                    if (flog) { fprintf(flog, "Warning: malformed KerningPairs in %s at index %d — skipping kerning pairs\n", fileName, lastIndex); fclose(flog); }
+                    free(font->kerningPairs);
+                    font->kerningPairs = NULL;
+                    font->kerningPairsLen = 0;
+                    /* attempt to skip remaining tokens to keep file aligned */
+                    for (int i = lastIndex + 1; i < n; i++) { char skipbuf[64]; if (fscanf(file, "%63s", skipbuf) != 1) break; }
+                }
             }
         } else if (strcmp(str, "KerningValues") == 0) {
+            /* Kerning values correspond to KerningPairs; tolerate missing/invalid values. */
+            strncpy(lastSection, "KerningValues", sizeof(lastSection)-1);
+            lastIndex = -1;
             font->kerningValues = malloc(sizeof(int) * n);
-            if (!font->kerningValues)
-                {errFlag = 1; break;}
-
-            for (int i = 0; i < n; i++) {
-                int temp;
-                if (!fscanf(file, "%d", &temp)) {errFlag = 1; break;}
-                font->kerningValues[i] = temp;
+            if (!font->kerningValues) {
+                FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+                if (flog) { fprintf(flog, "Warning: out of memory allocating kerningValues for %s\n", fileName); fclose(flog); }
+                for (int i = 0; i < n; i++) { char skipbuf[64]; if (fscanf(file, "%63s", skipbuf) != 1) break; }
+                /* ensure no kerning is used if values absent */
+                if (font->kerningPairs) { free(font->kerningPairs); font->kerningPairs = NULL; font->kerningPairsLen = 0; }
+                font->kerningValues = NULL;
+            } else {
+                int readFailed = 0;
+                for (int i = 0; i < n; i++) {
+                    int temp;
+                    lastIndex = i;
+                    if (fscanf(file, "%d", &temp) != 1) { readFailed = 1; break; }
+                    font->kerningValues[i] = temp;
+                }
+                if (readFailed) {
+                    FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+                    if (flog) { fprintf(flog, "Warning: malformed KerningValues in %s at index %d — discarding kerning\n", fileName, lastIndex); fclose(flog); }
+                    free(font->kerningValues);
+                    font->kerningValues = NULL;
+                    /* free kerning pairs too to avoid mismatched state */
+                    if (font->kerningPairs) { free(font->kerningPairs); font->kerningPairs = NULL; font->kerningPairsLen = 0; }
+                    /* skip remaining tokens */
+                    for (int i = lastIndex + 1; i < n; i++) { char skipbuf[64]; if (fscanf(file, "%63s", skipbuf) != 1) break; }
+                }
             }
         }
     }
     fclose(file);
 
     if (errFlag) {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) {
+            fprintf(flog, "Parse error in font file '%s' at section '%s' index %d\n", fileName, lastSection, lastIndex);
+            fclose(flog);
+        }
         free(font);
-        Engine_PushErrorFile(fileName, "");
+        Engine_PushErrorFile(fileName, "Parse error");
         return NULL;
     }
 

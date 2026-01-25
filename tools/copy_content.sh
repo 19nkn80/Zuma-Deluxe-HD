@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 set -euo pipefail
 # Copies regular files from source content dir into destination, preserving paths.
 SRC_DIR="$1"

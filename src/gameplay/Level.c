@@ -225,7 +225,7 @@ int LevelMgr_LoadLevels(const char* fileName) {
     int done;
 
     char path[STR_PATH_BUFFER_SIZE];
-    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", PATH_LEVEL, fileName);
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s/%s", engine.contentPath, PATH_LEVEL, fileName);
 
     char* buff = malloc(XML_BUFF_SIZE);
     if (!buff) {
@@ -389,7 +389,8 @@ int Level_Load(Level* level) {
 
     snprintf(
         path, STR_PATH_BUFFER_SIZE,
-        "%s/%s/%s.jpg", 
+        "%s/%s/%s/%s.jpg", 
+        engine.contentPath,
         PATH_LEVEL,
         levelMgr.graphics[level->graphicsID].id,
         levelMgr.graphics[level->graphicsID].textureFile
@@ -402,7 +403,8 @@ int Level_Load(Level* level) {
     if (!(strcmp(levelMgr.graphics[level->graphicsID].textureTopLayerFile, "none") == 0)) {
         snprintf(
             path, STR_PATH_BUFFER_SIZE,
-            "%s/%s/%s.png", 
+            "%s/%s/%s/%s.png", 
+            engine.contentPath,
             PATH_LEVEL,
             levelMgr.graphics[level->graphicsID].id,
             levelMgr.graphics[level->graphicsID].textureTopLayerFile
@@ -414,7 +416,8 @@ int Level_Load(Level* level) {
     
     snprintf(
         path, STR_PATH_BUFFER_SIZE,
-        "%s/%s/%s.dat", 
+        "%s/%s/%s/%s.dat", 
+        engine.contentPath,
         PATH_LEVEL,
         levelMgr.graphics[level->graphicsID].id,
         levelMgr.graphics[level->graphicsID].spiralFile

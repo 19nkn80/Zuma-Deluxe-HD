@@ -120,7 +120,11 @@ int ApplicationZuma_Start(void) {
         return 2;
 
     ApplicationZuma_ShowStartupImage();
-    ApplicationZuma_LoadResources();
+    int res = ApplicationZuma_LoadResources();
+    if (res != 0) {
+        Engine_PushError("Startup failed", "Resource loading failed. See /tmp/zuma_error_log.txt");
+        return res;
+    }
 
     srand(time(NULL));
 
