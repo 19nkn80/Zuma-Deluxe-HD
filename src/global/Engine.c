@@ -3,7 +3,7 @@
 // ==== Common ==== //
 void Engine_PushError(const char* header, const char* main) {
     char errMsg[STR_ERR_BUFFER_SIZE];
-    sprintf(errMsg, "%s\n%s", header, main);
+    snprintf(errMsg, STR_ERR_BUFFER_SIZE, "%s\n%s", header, main);
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,
                              "Error",
                              errMsg,
@@ -12,7 +12,7 @@ void Engine_PushError(const char* header, const char* main) {
 
 void Engine_PushErrorCode(const char* header, int code) {
     char errMsg[STR_ERR_BUFFER_SIZE];
-    sprintf(errMsg, "%s\nError code: %d", header, code);
+    snprintf(errMsg, STR_ERR_BUFFER_SIZE, "%s\nError code: %d", header, code);
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,
                              "Error",
                              errMsg,
@@ -21,8 +21,8 @@ void Engine_PushErrorCode(const char* header, int code) {
 
 void Engine_PushErrorFile(const char* file, const char* main) {
     char pathMsg[STR_ERR_BUFFER_SIZE];
-    sprintf(
-        pathMsg, 
+    snprintf(
+        pathMsg, STR_ERR_BUFFER_SIZE,
         "Error loading file \"%s\".", 
         file
     );
@@ -31,8 +31,8 @@ void Engine_PushErrorFile(const char* file, const char* main) {
 
 void Engine_PushErrorFileCode(const char* file, int code) {
     char pathMsg[STR_ERR_BUFFER_SIZE];
-    sprintf(
-        pathMsg, 
+    snprintf(
+        pathMsg, STR_ERR_BUFFER_SIZE,
         "Error loading file \"%s\".", 
         file
     );
@@ -174,7 +174,7 @@ int Engine_TexturesLoad(const char** files, int n) {
 
     char path[STR_PATH_BUFFER_SIZE];
     for (int i = 0; i < n; i++) {
-        sprintf(path, "%s/%s", TEXTURE_FOLDER, files[i]);
+        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", TEXTURE_FOLDER, files[i]);
 
         engine.textures[i] = Engine_TextureLoad(path);
         if (!engine.textures[i]) 
@@ -213,14 +213,14 @@ Font* Engine_FontLoad(const char* fileName) {
     
     char path[STR_PATH_BUFFER_SIZE];
     
-    sprintf(path, "%s/%s.png", FONT_FOLDER, fileName);
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s.png", FONT_FOLDER, fileName);
     font->texture = Engine_TextureLoad(path);
     if (!font->texture) {
         Engine_PushErrorFile(path, "");
         return NULL;
     }
 
-    sprintf(path, "%s/%s.txt", FONT_FOLDER, fileName);
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s.txt", FONT_FOLDER, fileName);
     FILE* file = fopen(path, "r");
     if (!file) {
         Engine_PushErrorFile(path, "");
@@ -231,7 +231,8 @@ Font* Engine_FontLoad(const char* fileName) {
     int errFlag = 0;
     char str[64];
 
-    while(fscanf(file, "%s", str) != EOF) {
+    /* limit string reads to avoid buffer overflow */
+    while(fscanf(file, "%63s", str) != EOF) {
         if (!fscanf(file, "%d", &n))
             {errFlag = 1; break;}
 
@@ -287,8 +288,8 @@ Font* Engine_FontLoad(const char* fileName) {
             font->kerningPairsLen = n;
 
             for (int i = 0; i < n; i++) {
-                char temp[2];
-                if (!fscanf(file, "%s", &temp)) {errFlag = 1; break;}        
+                char temp[3];
+                if (!fscanf(file, "%2s", temp)) {errFlag = 1; break;}        
                 font->kerningPairs[i].ch[0] = temp[0];
                 font->kerningPairs[i].ch[1] = temp[1];
             }
@@ -549,7 +550,7 @@ void Engine_DrawTextExtScale(const char* str, int fontID, float scale, SDL_Color
 
 int Engine_MusicLoad(const char* fileName) {
     char path[STR_PATH_BUFFER_SIZE];
-    sprintf(path, "%s/%s", MUSIC_FOLDER, fileName);
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", MUSIC_FOLDER, fileName);
 
     engine.music = BASS_MusicLoad(
         FALSE, path, 0, 0, BASS_SAMPLE_LOOP, MUSIC_FREQUENCY);
@@ -586,7 +587,7 @@ int Engine_SoundsLoad(const char** files, int n) {
 
     for (int i = 0; i < n; i++) {
         char path[STR_PATH_BUFFER_SIZE];
-        sprintf(path, "%s/%s", SOUND_FOLDER, files[i]);
+        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", SOUND_FOLDER, files[i]);
 
         engine.sounds[i] = Engine_SoundLoad(path);
         if (!engine.sounds[i]) 
@@ -623,7 +624,7 @@ int Engine_SoundsSfxLoad(const char** files, int n) {
 
     for (int i = 0; i < n; i++) {
         char path[STR_PATH_BUFFER_SIZE];
-        sprintf(path, "%s/%s", SOUND_FOLDER, files[i]);
+        snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", SOUND_FOLDER, files[i]);
 
         engine.soundsSfx[i] = Engine_SoundSfxLoad(path);
         if (!engine.soundsSfx[i]) 
@@ -678,14 +679,22 @@ void Engine_StopSound(int soundID) {
 }
 
 void Engine_PlaySoundSfxPitch(int soundID, float pitch) {
-    BASS_ChannelSetAttribute(engine.soundsSfx[soundID], 
-        BASS_ATTRIB_TEMPO_PITCH, pitch);
-    BASS_ChannelSetAttribute(engine.soundsSfx[soundID], BASS_ATTRIB_VOL, engine.volSnd);
-    BASS_ChannelPlay(engine.soundsSfx[soundID], TRUE);
+    if (soundID < 0 || soundID >= engine.soundsSfxLen) return;
+    if (!engine.soundsSfx) return;
+    HSTREAM ch = engine.soundsSfx[soundID];
+    if (!ch) return;
+
+    BASS_ChannelSetAttribute(ch, BASS_ATTRIB_TEMPO_PITCH, pitch);
+    BASS_ChannelSetAttribute(ch, BASS_ATTRIB_VOL, engine.volSnd);
+    BASS_ChannelPlay(ch, TRUE);
 }
 
 void Engine_StopSoundSfx(int soundID) {
-    BASS_ChannelStop(engine.soundsSfx[soundID]);
+    if (soundID < 0 || soundID >= engine.soundsSfxLen) return;
+    if (!engine.soundsSfx) return;
+    HSTREAM ch = engine.soundsSfx[soundID];
+    if (!ch) return;
+    BASS_ChannelStop(ch);
 }
 
 /////////////////////////////////////////////////////////////////////////
@@ -795,9 +804,9 @@ int Engine_LoadSettings() {
         return 0;
     }
 
-    bool full = -1;
-    if (fscanf(file, "%d", &full) == 1 && full >= 0 && full <= 1) {
-        engine.fullScr = full;
+    int fullInt = -1;
+    if (fscanf(file, "%d", &fullInt) == 1 && fullInt >= 0 && fullInt <= 1) {
+        engine.fullScr = (fullInt != 0);
         if (engine.fullScr) {
             SDL_SetWindowFullscreen(
                 engine.win, SDL_WINDOW_FULLSCREEN);

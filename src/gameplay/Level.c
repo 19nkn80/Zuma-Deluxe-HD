@@ -225,7 +225,7 @@ int LevelMgr_LoadLevels(const char* fileName) {
     int done;
 
     char path[STR_PATH_BUFFER_SIZE];
-    sprintf(path, "%s/%s", PATH_LEVEL, fileName);
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/%s", PATH_LEVEL, fileName);
 
     char* buff = malloc(XML_BUFF_SIZE);
     if (!buff) {
@@ -235,7 +235,7 @@ int LevelMgr_LoadLevels(const char* fileName) {
 
     FILE *fp = fopen(path, "r");
     if (!fp) {
-        Engine_PushErrorFile(path, "Не удалось открыть файл!");
+        Engine_PushErrorFile(path, "пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ!");
         return 0;
     }
 
@@ -376,8 +376,8 @@ int LevelMgr_Free() {
 int Level_Load(Level* level) {
     char path[STR_PATH_BUFFER_SIZE];
 
-    sprintf(
-        path, 
+    snprintf(
+        path, STR_PATH_BUFFER_SIZE,
         "%s/%s/%s.jpg", 
         PATH_LEVEL,
         levelMgr.graphics[level->graphicsID].id,
@@ -389,8 +389,8 @@ int Level_Load(Level* level) {
 
     level->textureTopLayer = NULL;
     if (!(strcmp(levelMgr.graphics[level->graphicsID].textureTopLayerFile, "none") == 0)) {
-        sprintf(
-            path, 
+        snprintf(
+            path, STR_PATH_BUFFER_SIZE,
             "%s/%s/%s.png", 
             PATH_LEVEL,
             levelMgr.graphics[level->graphicsID].id,
@@ -401,8 +401,8 @@ int Level_Load(Level* level) {
 
     level->spiral2 = NULL;
     
-    sprintf(
-        path, 
+    snprintf(
+        path, STR_PATH_BUFFER_SIZE,
         "%s/%s/%s.dat", 
         PATH_LEVEL,
         levelMgr.graphics[level->graphicsID].id,
@@ -519,28 +519,32 @@ void Level_DrawDebug(Level* lvl) {
 
 char* Level_GetInfo(Level* lvl) {
     char* info = malloc(512);
+    if (!info) return NULL;
 
-    sprintf(info, " *- Graphics -*\n");
+    int remaining = 512;
+    int pos = 0;
+
+    pos += snprintf(info + pos, remaining - pos, " *- Graphics -*\n");
     LevelGraphics* g = LevelMgr_GetLevelGraphics(lvl);
-    sprintf(info, "%s id: %s\n", info, g->id);
-    sprintf(info, "%s dispName: %s\n", info, g->dispName);
-    sprintf(info, "%s spiral: %s\n", info, g->spiralFile);
-    sprintf(info, "%s spiral2: %s\n", info, g->spiral2File);
-    sprintf(info, "%s texture: %s\n", info, g->textureFile);
-    sprintf(info, "%s top texture: %s\n", info, g->textureTopLayerFile);
-    sprintf(info, "%s frog x: %lg; y: %lg\n\n", info, g->frogPos.x, g->frogPos.y);
+    pos += snprintf(info + pos, remaining - pos, "id: %s\n", g->id);
+    pos += snprintf(info + pos, remaining - pos, "dispName: %s\n", g->dispName);
+    pos += snprintf(info + pos, remaining - pos, "spiral: %s\n", g->spiralFile);
+    pos += snprintf(info + pos, remaining - pos, "spiral2: %s\n", g->spiral2File);
+    pos += snprintf(info + pos, remaining - pos, "texture: %s\n", g->textureFile);
+    pos += snprintf(info + pos, remaining - pos, "top texture: %s\n", g->textureTopLayerFile);
+    pos += snprintf(info + pos, remaining - pos, "frog x: %lg; y: %lg\n\n", g->frogPos.x, g->frogPos.y);
 
-    sprintf(info, "%s *- Settings -*\n", info);
+    pos += snprintf(info + pos, remaining - pos, " *- Settings -*\n");
     LevelSettings* s = LevelMgr_GetLevelSettings(lvl, 0);
-    sprintf(info, "%s id: %s\n", info, s->id);
-    sprintf(info, "%s part time: %d\n", info, s->partTime);
-    sprintf(info, "%s repeat chance: %d\n", info, s->repeatChance);
-    sprintf(info, "%s single chance: %d\n", info, s->singleChance);
-    sprintf(info, "%s slow factor: %f\n", info, s->slowFactor);
-    sprintf(info, "%s balls colors: %d\n", info, s->ballColors);
-    sprintf(info, "%s balls spd: %f\n", info, s->ballSpd);
-    sprintf(info, "%s balls start count: %d\n", info, s->ballStartCount);
-    sprintf(info, "%s score: %d\n", info, s->gaugeScore);
+    pos += snprintf(info + pos, remaining - pos, "id: %s\n", s->id);
+    pos += snprintf(info + pos, remaining - pos, "part time: %d\n", s->partTime);
+    pos += snprintf(info + pos, remaining - pos, "repeat chance: %d\n", s->repeatChance);
+    pos += snprintf(info + pos, remaining - pos, "single chance: %d\n", s->singleChance);
+    pos += snprintf(info + pos, remaining - pos, "slow factor: %f\n", s->slowFactor);
+    pos += snprintf(info + pos, remaining - pos, "balls colors: %d\n", s->ballColors);
+    pos += snprintf(info + pos, remaining - pos, "balls spd: %f\n", s->ballSpd);
+    pos += snprintf(info + pos, remaining - pos, "balls start count: %d\n", s->ballStartCount);
+    pos += snprintf(info + pos, remaining - pos, "score: %d\n", s->gaugeScore);
 
     return info;
 }

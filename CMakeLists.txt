@@ -21,17 +21,22 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 target_include_directories(${PROJECT_NAME} PRIVATE 
     ${SDL2_INCLUDE_DIRS}
     ${EXPAT_INCLUDE_DIRS}
-    ${PROJECT_SOURCE_DIR}/lib/bass/c
-    ${PROJECT_SOURCE_DIR}/lib/bass-fx/C
-    ${PROJECT_SOURCE_DIR}/include
+    lib/bass/c
+    lib/bass-fx/C
+    include
 )
 
-# Link libraries
+# Verwende relative Link-Verzeichnisse (relativ zum Build-Ordner)
+set(BASS_LIB_DIR "${CMAKE_SOURCE_DIR}/lib/bass/libs/x86_64")
+set(BASSFX_LIB_DIR "${CMAKE_SOURCE_DIR}/lib/bass-fx/libs/x86_64")
+link_directories(${BASS_LIB_DIR} ${BASSFX_LIB_DIR})
+
+# Link libraries (verwende Bibliotheksnamen, Linker nutzt die oben angegebenen -L Pfade)
 target_link_libraries(${PROJECT_NAME} 
     ${SDL2_LIBRARIES}
     SDL2_image
     ${EXPAT_LIBRARIES}
-    ${PROJECT_SOURCE_DIR}/lib/bass/libs/x86_64/libbass.so
-    ${PROJECT_SOURCE_DIR}/lib/bass-fx/libs/x86_64/libbass_fx.so
+    ${CMAKE_SOURCE_DIR}/lib/bass/libs/x86_64/libbass.so
+    ${CMAKE_SOURCE_DIR}/lib/bass-fx/libs/x86_64/libbass_fx.so
     m
 )
