@@ -7,6 +7,14 @@
 void Engine_PushError(const char* header, const char* main) {
     char errMsg[STR_ERR_BUFFER_SIZE];
     snprintf(errMsg, STR_ERR_BUFFER_SIZE, "%s\n%s", header, main);
+    /* Log to /tmp before showing UI so headless runs capture the message */
+    {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) {
+            fprintf(flog, "%s: %s\n", header, main);
+            fclose(flog);
+        }
+    }
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,
                              "Error",
                              errMsg,
@@ -16,6 +24,14 @@ void Engine_PushError(const char* header, const char* main) {
 void Engine_PushErrorCode(const char* header, int code) {
     char errMsg[STR_ERR_BUFFER_SIZE];
     snprintf(errMsg, STR_ERR_BUFFER_SIZE, "%s\nError code: %d", header, code);
+    /* Log numeric error code to /tmp for diagnostics */
+    {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) {
+            fprintf(flog, "%s: code=%d\n", header, code);
+            fclose(flog);
+        }
+    }
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,
                              "Error",
                              errMsg,
@@ -29,13 +45,14 @@ void Engine_PushErrorFile(const char* file, const char* main) {
         "Error loading file \"%s\".", 
         file
     );
-    Engine_PushError(pathMsg, main);
-    /* also log to /tmp for headless debugging */
+    /* also log to /tmp for headless debugging (log before showing UI to avoid blocking)
+       so automated runs or CI capture the message even if the messagebox isn't dismissed */
     FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
     if (flog) {
         fprintf(flog, "%s: %s\n", pathMsg, main);
         fclose(flog);
     }
+    Engine_PushError(pathMsg, main);
 }
 
 void Engine_PushErrorFileCode(const char* file, int code) {
@@ -45,12 +62,12 @@ void Engine_PushErrorFileCode(const char* file, int code) {
         "Error loading file \"%s\".", 
         file
     );
-    Engine_PushErrorCode(pathMsg, code);
     FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
     if (flog) {
         fprintf(flog, "%s: code=%d\n", pathMsg, code);
         fclose(flog);
     }
+    Engine_PushErrorCode(pathMsg, code);
 }
 
 int Engine_Init() {
