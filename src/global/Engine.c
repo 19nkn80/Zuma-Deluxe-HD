@@ -201,8 +201,14 @@ int Engine_TexturesLoad(const char** files, int n) {
         snprintf(path, STR_PATH_BUFFER_SIZE, "%s/images/%s", engine.contentPath, files[i]);
 
         engine.textures[i] = Engine_TextureLoad(path);
-        if (!engine.textures[i]) 
+        if (!engine.textures[i]) {
+            FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a");
+            if (flog) {
+                fprintf(flog, "Failed to load texture: %s\n", path);
+                fclose(flog);
+            }
             return 0;
+        }
     }
     engine.texturesLen = n;
 
