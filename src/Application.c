@@ -48,7 +48,9 @@ static int ApplicationZuma_LoadResources(void) {
 
 
 static int ApplicationZuma_ShowStartupImage(void) {
-    SDL_Texture* texDisc = Engine_TextureLoad("images/disclaimer.jpg");
+    char path[STR_PATH_BUFFER_SIZE];
+    snprintf(path, STR_PATH_BUFFER_SIZE, "%s/images/disclaimer.jpg", engine.contentPath);
+    SDL_Texture* texDisc = Engine_TextureLoad(path);
     if (!texDisc)
         return 10;
 
