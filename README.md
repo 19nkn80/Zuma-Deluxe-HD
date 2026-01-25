@@ -1,113 +1,128 @@
-Zuma Deluxe HD unter Linux kompilieren
+# Zuma Deluxe HD — Linux build
 
-Schritt 1: System-Bibliotheken installieren
-Code
+![Language](https://img.shields.io/badge/language-C-blue)
+![Platform](https://img.shields.io/badge/platform-Linux-orange)
+![Status](https://img.shields.io/badge/status-experimental-yellow)
 
-# Für Debian/Ubuntu:
-sudo apt install cmake libsdl2-dev libsdl2-image-dev libexpat1-dev git unzip wget
+Kurze Anleitung, um den Fork von *Zuma Deluxe HD* unter Linux zu kompilieren und auszuführen. Die Schritte sind bewusst kompakt gehalten — weiter unten sind Befehle und Hinweise.
 
-# Für Slackware 15:
-slackpkg install cmake SDL2 SDL2_image expat git
+Inhaltsverzeichnis
+- [Kurzbeschreibung](#kurzbeschreibung)
+- [Voraussetzungen](#voraussetzungen)
+- [Schnellstart](#schnellstart)
+- [Wichtige Korrekturen](#wichtige-korrekturen)
+- [CMake](#cmake)
+- [Build & Start](#build--start)
+- [Ordnerstruktur](#ordnerstruktur)
+- [Lizenz](#lizenz)
 
-Schritt 2: Repository klonen
-Code
+## Kurzbeschreibung
 
+Dieses Repository enthält den Quellcode von *Zuma Deluxe HD* mit Anpassungen für Linux.
+
+## Voraussetzungen
+
+Installiere die benötigten Systempakete (Debian/Ubuntu):
+
+```bash
+# Paketlisten aktualisieren
+sudo apt update
+# Benötigte Pakete installieren
+sudo apt install -y cmake libsdl2-dev libsdl2-image-dev libexpat1-dev git unzip wget
+```
+
+Für andere Distributionen passen die Paketnamen ggf. an.
+
+## Schnellstart
+
+1. Repo klonen
+
+```bash
+# In das Home-Verzeichnis wechseln
 cd ~
+# Repository klonen
 git clone https://github.com/GalaxyShad/Zuma-Deluxe-HD.git
 cd Zuma-Deluxe-HD
+# Optional: Release-Tag auschecken
 git checkout release-v0.1.0
+```
 
-Schritt 3: BASS Audio-Bibliotheken herunterladen
-Code
+2. BASS-Bibliotheken herunterladen (Audio)
 
+```bash
+# Bibliotheksverzeichnis anlegen
 mkdir -p lib
-
-# BASS herunterladen
+# BASS herunterladen und entpacken
 wget http://www.un4seen.com/files/bass24-linux.zip -O lib/bass-linux.zip
 unzip lib/bass-linux.zip -d lib/bass
-
-# BASS FX herunterladen
+# BASS-FX herunterladen und entpacken
 wget http://www.un4seen.com/files/z/0/bass_fx24-linux.zip -O lib/bass-fx-linux.zip
 unzip lib/bass-fx-linux.zip -d lib/bass-fx
+```
 
-Schritt 4: Code-Korrekturen
-Code
+## Wichtige Korrekturen
 
-# Korrigiere SDL_Image.h zu SDL_image.h (Groß-/Kleinschreibung)
+Einige einfache automatische Korrekturen, die oft nötig sind:
+
+```bash
+# SDL_Image.h -> SDL_image.h (Groß-/Kleinschreibung)
 find src/ -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i 's/SDL_Image\.h/SDL_image.h/g' {} +
 
-# Füge die fehlende min() Makro-Definition hinzu
+# Fehlt das min() Makro: in die betroffene Datei einfügen (Beispiel)
 sed -i '1i #ifndef min\n#define min(a,b) ((a) < (b) ? (a) : (b))\n#endif\n' src/menu/MenuMgr.c
 
-# Ersetze Windows-Pfade (\) durch Unix-Pfade (/)
+# Windows-Pfade (\\) -> Unix-Pfade (/)
 find src/ -type f -name "*.c" -exec sed -i 's|\\\\|/|g' {} +
+```
 
-Schritt 5: CMakeLists.txt erstellen
-Code
+## CMake
 
-cat > CMakeLists.txt << 'EOF'
-cmake_minimum_required(VERSION 3.15)
-project(ZumaHD LANGUAGES C VERSION 0.1.0)
+Falls kein CMake vorhanden ist, siehe oben. Eine minimale `CMakeLists.txt` wird im Repo angeboten — für Anpassungen an Pfade zu lokalen `lib/bass` und `lib/bass-fx` prüfen.
 
-# Fix für multiple definitions
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fcommon")
+> TIPP: Wenn Linker-Fehler zu mehrfachen Definitionen auftreten, hilft oft der Flag `-fcommon` in den C-Flags.
 
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+## Build & Start
 
-# Use system libraries
-find_package(SDL2 REQUIRED)
-find_package(SDL2_image REQUIRED)
-find_package(EXPAT REQUIRED)
-
-# Source files
-file(GLOB_RECURSE SOURCES "src/*.c")
-
-# Executable
-add_executable(${PROJECT_NAME} ${SOURCES})
-
-# Include directories
-target_include_directories(${PROJECT_NAME} PRIVATE 
-    ${SDL2_INCLUDE_DIRS}
-    ${EXPAT_INCLUDE_DIRS}
-    ${PROJECT_SOURCE_DIR}/lib/bass/c
-    ${PROJECT_SOURCE_DIR}/lib/bass-fx/C
-    ${PROJECT_SOURCE_DIR}/include
-)
-
-# Link libraries
-target_link_libraries(${PROJECT_NAME} 
-    ${SDL2_LIBRARIES}
-    SDL2_image
-    ${EXPAT_LIBRARIES}
-    ${PROJECT_SOURCE_DIR}/lib/bass/libs/x86_64/libbass.so
-    ${PROJECT_SOURCE_DIR}/lib/bass-fx/libs/x86_64/libbass_fx.so
-    m
-)
-EOF
-
-Alles anzeigen
-Schritt 6: Kompilieren
-Code
-
-mkdir build
-cd build
+```bash
+# Build-Verzeichnis anlegen und betreten
+mkdir -p build && cd build
+# CMake-Konfiguration erzeugen
 cmake ..
-make
+# Kompilieren (parallel mit allen Kernen)
+make -j$(nproc)
 
-Schritt 7: Content-Links erstellen
-Code
-
+# In das Ausgabeverzeichnis wechseln und Spiel starten
 cd bin
-
-# Erstelle symbolische Links für alle Content-Ordner
-for dir in ../../content/*/; do
-    dirname=$(basename "$dir")
-    ln -s "$dir" "$dirname"
-done
-
-Schritt 8: Spiel starten (muss im Ordner "/bin" gestartet werden)
-Code
-
 ./ZumaHD
+```
+
+Wenn Inhalte fehlen, können symbolische Links auf `content/` im Projekt-Root helfen:
+
+```bash
+# In build/bin wechseln und symbolische Links zu content erstellen
+cd build/bin
+for dir in ../../content/*/; do
+  ln -s "$dir" "$(basename "$dir")"
+done
+```
+
+## Ordnerstruktur (Kurz)
+
+- `src/` — Quellcode
+- `content/` — Spielinhalte (Levels, Bilder, Sounds)
+- `lib/` — Drittanbieter-Bibliotheken (BASS, BASS-FX)
+- `build/` — Build-Ausgabe
+
+## Lizenz
+
+Siehe Datei: [LICENSE](LICENSE)
+
+---
+
+Wenn du willst, kann ich noch:
+- Screenshots oder GIFs in die README einfügen
+- Badges für CI / Releases ergänzen
+
+Sage kurz, ob du noch mehr Deko (z. B. farbige Emojis oder zusätzliche Badges) möchtest.
 
 
