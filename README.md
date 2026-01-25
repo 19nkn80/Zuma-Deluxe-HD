@@ -1,39 +1,113 @@
-# Zuma-Deluxe-HD
-A remake of the legendary 2003 PopCap game with improved textures and support for 16:9 aspect ratio. Made by me and [s4lat](https://github.com/s4lat).
+Zuma Deluxe HD unter Linux kompilieren
 
-![preview](https://user-images.githubusercontent.com/52833080/162574925-d6c9f657-c2e4-43e3-860d-412e60f14834.png)
+Schritt 1: System-Bibliotheken installieren
+Code
+
+# Für Debian/Ubuntu:
+sudo apt install cmake libsdl2-dev libsdl2-image-dev libexpat1-dev git unzip wget
+
+# Für Slackware 15:
+slackpkg install cmake SDL2 SDL2_image expat git
+
+Schritt 2: Repository klonen
+Code
+
+cd ~
+git clone https://github.com/GalaxyShad/Zuma-Deluxe-HD.git
+cd Zuma-Deluxe-HD
+git checkout release-v0.1.0
+
+Schritt 3: BASS Audio-Bibliotheken herunterladen
+Code
+
+mkdir -p lib
+
+# BASS herunterladen
+wget http://www.un4seen.com/files/bass24-linux.zip -O lib/bass-linux.zip
+unzip lib/bass-linux.zip -d lib/bass
+
+# BASS FX herunterladen
+wget http://www.un4seen.com/files/z/0/bass_fx24-linux.zip -O lib/bass-fx-linux.zip
+unzip lib/bass-fx-linux.zip -d lib/bass-fx
+
+Schritt 4: Code-Korrekturen
+Code
+
+# Korrigiere SDL_Image.h zu SDL_image.h (Groß-/Kleinschreibung)
+find src/ -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i 's/SDL_Image\.h/SDL_image.h/g' {} +
+
+# Füge die fehlende min() Makro-Definition hinzu
+sed -i '1i #ifndef min\n#define min(a,b) ((a) < (b) ? (a) : (b))\n#endif\n' src/menu/MenuMgr.c
+
+# Ersetze Windows-Pfade (\) durch Unix-Pfade (/)
+find src/ -type f -name "*.c" -exec sed -i 's|\\\\|/|g' {} +
+
+Schritt 5: CMakeLists.txt erstellen
+Code
+
+cat > CMakeLists.txt << 'EOF'
+cmake_minimum_required(VERSION 3.15)
+project(ZumaHD LANGUAGES C VERSION 0.1.0)
+
+# Fix für multiple definitions
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fcommon")
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
+# Use system libraries
+find_package(SDL2 REQUIRED)
+find_package(SDL2_image REQUIRED)
+find_package(EXPAT REQUIRED)
+
+# Source files
+file(GLOB_RECURSE SOURCES "src/*.c")
+
+# Executable
+add_executable(${PROJECT_NAME} ${SOURCES})
+
+# Include directories
+target_include_directories(${PROJECT_NAME} PRIVATE 
+    ${SDL2_INCLUDE_DIRS}
+    ${EXPAT_INCLUDE_DIRS}
+    ${PROJECT_SOURCE_DIR}/lib/bass/c
+    ${PROJECT_SOURCE_DIR}/lib/bass-fx/C
+    ${PROJECT_SOURCE_DIR}/include
+)
+
+# Link libraries
+target_link_libraries(${PROJECT_NAME} 
+    ${SDL2_LIBRARIES}
+    SDL2_image
+    ${EXPAT_LIBRARIES}
+    ${PROJECT_SOURCE_DIR}/lib/bass/libs/x86_64/libbass.so
+    ${PROJECT_SOURCE_DIR}/lib/bass-fx/libs/x86_64/libbass_fx.so
+    m
+)
+EOF
+
+Alles anzeigen
+Schritt 6: Kompilieren
+Code
+
+mkdir build
+cd build
+cmake ..
+make
+
+Schritt 7: Content-Links erstellen
+Code
+
+cd bin
+
+# Erstelle symbolische Links für alle Content-Ordner
+for dir in ../../content/*/; do
+    dirname=$(basename "$dir")
+    ln -s "$dir" "$dirname"
+done
+
+Schritt 8: Spiel starten (muss im Ordner "/bin" gestartet werden)
+Code
+
+./ZumaHD
 
 
-## [Gameplay video on YouTube](https://www.youtube.com/watch?v=VZYsNUUAozM&ab_channel=GalaxyShad)
-
-## 🎥 Media 
-![Zuma_Deluxe_HD_Remake](https://github.com/GalaxyShad/Zuma-Deluxe-HD/assets/52833080/a84a71f4-385a-4d01-b4ce-b9ccf47d6f85)
-![Zuma_Deluxe_HD_Remake (1)](https://github.com/GalaxyShad/Zuma-Deluxe-HD/assets/52833080/a006a96f-805f-46d1-ac8f-340524df3cdd)
-
-## Direct link to download the latest build
- [⬇️ [Stable] ZumaHD v0.1.0 Windows.zip ](https://github.com/GalaxyShad/Zuma-Deluxe-HD/releases/download/v0.1.0/zuma-hd-v0.1.0-windows.zip)
-
-## ⛓️ Dependencies
-* [SDL2 	   2.26.5](https://www.libsdl.org)
-* [SDL2_Image 	2.6.3](https://www.libsdl.org/projects/SDL_image)
-* [Expat 		2.5.0](https://github.com/libexpat/libexpat)
-* [BASS and BASS FX](http://www.un4seen.com)
-
-## 🛠️ Build via CMake
-```
-CMake -G <your generator>
-```
-
-## 🛠️ Build via console
-```
-<your compiler> src\*.c -I include\ -o bin\Zuma.exe -lSDL2 -lSDL2main -lSDL2_Image -lBass -lBass_Fx -llibexpat -mwindows
-```
-
-## 🔗 Sources used
-Thanks to [hclxing](https://hclxing.wordpress.com/2017/06/27/reverse-engineering-zuma-deluxes-level-file/) for the article on how paths are stored in .dat files.
-
-## 📃 License 
-Source code is under MIT License, but all assets (in content folder) belong to [PopCap and EA games](https://www.ea.com/ea-studios/popcap)
-
-## 10.04.2023 Status
-Currently project framework is under reconstruction, check ["api-rework" branch](https://github.com/GalaxyShad/Zuma-Deluxe-HD/tree/api-rework).
