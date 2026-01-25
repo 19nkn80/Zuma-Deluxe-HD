@@ -18,7 +18,7 @@ Inhaltsverzeichnis
 
 ## Kurzbeschreibung
 
-Dieses Repository enthält den Quellcode von *Zuma Deluxe HD* mit Anpassungen für Linux.
+Dieses Repository enthält den Quellcode von *Zuma Deluxe HD* mit Anpassungen für Linux. Das Original ist unter https://github.com/GalaxyShad/Zuma-Deluxe-HD/ zu finden
 
 ## Voraussetzungen
 
@@ -41,7 +41,7 @@ Für andere Distributionen passen die Paketnamen ggf. an.
 # In das Home-Verzeichnis wechseln
 cd ~
 # Repository klonen
-git clone https://github.com/GalaxyShad/Zuma-Deluxe-HD.git
+git clone https://github.com/19nkn80/Zuma-Deluxe-HD.git
 cd Zuma-Deluxe-HD
 # Optional: Release-Tag auschecken
 git checkout release-v0.1.0
