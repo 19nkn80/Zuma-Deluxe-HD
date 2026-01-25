@@ -28,7 +28,10 @@ void Game_Init(Game* game, int lvlID, int difficulty) {
     constrain(&game->lvlID, 0, stg->levelsLen-1);
 
     game->lvl = LevelMgr_GetLevelFromStage(game->stageID, game->lvlID);
-    Level_Load(game->lvl);
+    if (!Level_Load(game->lvl)) {
+        Engine_PushError("Level load failed", "See /tmp/zuma_level_load.log for details.");
+        return;
+    }
 
     game->graphics = LevelMgr_GetLevelGraphics(game->lvl);
     switch(difficulty) {
