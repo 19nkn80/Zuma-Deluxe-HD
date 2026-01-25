@@ -47,6 +47,8 @@ void BulletsArr_UpdateOnScreenStatus(BulletsArr* bulletsArr, int* chainBonus) {
 void BulletsArr_AddBullet(BulletsArr* bulletsArr, Frog* frog) {
 	for (int i = 0; i < bulletsArr->len; i++) {
 		if (!bulletsArr->bullets[i].onScreen) {
+			FILE* dbg = fopen("/tmp/zuma_bullets.log", "a");
+			if (dbg) { fprintf(dbg, "AddBullet: reuse idx=%d pos=(%f,%f) fwd=(%f,%f) color=%d\n", i, frog->x, frog->y, frog->forwardX, frog->forwardY, frog->color); fclose(dbg); }
 			Bullet_Init(
 				&bulletsArr->bullets[i], 
 				frog->x + frog->forwardX*FROG_CUR_BALL_PAD, 
@@ -60,7 +62,8 @@ void BulletsArr_AddBullet(BulletsArr* bulletsArr, Frog* frog) {
 			return;
 		}
 	}
-
+	FILE* dbg = fopen("/tmp/zuma_bullets.log", "a");
+	if (dbg) { fprintf(dbg, "AddBullet: append idx=%d pos=(%f,%f) fwd=(%f,%f) color=%d\n", bulletsArr->len, frog->x, frog->y, frog->forwardX, frog->forwardY, frog->color); fclose(dbg); }
 	Bullet_Init(
 		&bulletsArr->bullets[bulletsArr->len], 
 		frog->x + frog->forwardX*FROG_CUR_BALL_PAD, 
