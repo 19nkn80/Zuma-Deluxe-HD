@@ -47,7 +47,7 @@ Beispiel (Download & Entpacken):
 mkdir -p lib
 wget https://www.un4seen.com/files/bass24-linux.zip -O lib/bass-linux.zip
 unzip lib/bass-linux.zip -d lib/bass
-wget https://www.un4seen.com/files/bass_fx24-linux.zip -O lib/bass-fx-linux.zip
+wget https://www.un4seen.com/files/bass_fx-linux.zip -O lib/bass-fx-linux.zip
 unzip lib/bass-fx-linux.zip -d lib/bass-fx
 ```
 
