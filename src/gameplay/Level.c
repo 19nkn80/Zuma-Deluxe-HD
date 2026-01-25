@@ -395,9 +395,12 @@ int Level_Load(Level* level) {
         levelMgr.graphics[level->graphicsID].id,
         levelMgr.graphics[level->graphicsID].textureFile
     );
+    if (dbg) { fprintf(dbg, "Level_Load: texture path='%s'\n", path); fflush(dbg); }
     level->texture = Engine_TextureLoad(path); 
-    if (!level->texture)
+    if (!level->texture) {
+        if (dbg) { fprintf(dbg, "Level_Load: Engine_TextureLoad returned NULL for '%s'\n", path); fclose(dbg); }
         return 0;
+    }
 
     level->textureTopLayer = NULL;
     if (!(strcmp(levelMgr.graphics[level->graphicsID].textureTopLayerFile, "none") == 0)) {
@@ -422,6 +425,7 @@ int Level_Load(Level* level) {
         levelMgr.graphics[level->graphicsID].id,
         levelMgr.graphics[level->graphicsID].spiralFile
     );
+    if (dbg) { fprintf(dbg, "Level_Load: spiral path='%s'\n", path); fflush(dbg); }
     FILE* file = fopen(path, "rb");
     if (!file) {
         if (dbg) { fprintf(dbg, "Level_Load: failed to open spiral file '%s'\n", path); fclose(dbg); }
@@ -433,14 +437,16 @@ int Level_Load(Level* level) {
         fclose(file); return 0;
     }
 
-    long count = 0;
-    if (fread(&count, sizeof(long), 1, file) != 1) {
+
+    int count = 0;
+    if (fread(&count, sizeof(int), 1, file) != 1) {
         if (dbg) { fprintf(dbg, "Level_Load: fread count failed on '%s'\n", path); fclose(dbg); }
         fclose(file); return 0;
     }
+    if (dbg) { fprintf(dbg, "Level_Load: spiral count=%d\n", count); fflush(dbg); }
 
     if (fseek(file, 0x14 + count * 10, SEEK_SET) != 0) {
-        if (dbg) { fprintf(dbg, "Level_Load: fseek to data failed (count=%ld) on '%s'\n", count, path); fclose(dbg); }
+        if (dbg) { fprintf(dbg, "Level_Load: fseek to data failed (count=%d) on '%s'\n", count, path); fclose(dbg); }
         fclose(file); return 0;
     }
 
@@ -452,6 +458,7 @@ int Level_Load(Level* level) {
         if (dbg) { fprintf(dbg, "Level_Load: failed to read spiral header (c/cx/cy) on '%s'\n", path); fclose(dbg); }
         fclose(file); return 0;
     }
+    if (dbg) { fprintf(dbg, "Level_Load: spiral header c=%d cx=%f cy=%f\n", c, cx, cy); fflush(dbg); }
 
     level->spiralStart.x = cx;
     level->spiralStart.y = cy;
@@ -467,6 +474,7 @@ int Level_Load(Level* level) {
         if (dbg) { fprintf(dbg, "Level_Load: malloc failed for spiralLen=%d\n", level->spiralLen); fclose(dbg); }
         fclose(file); return 0;
     }
+    if (dbg) { fprintf(dbg, "Level_Load: allocated spiral array len=%d\n", level->spiralLen); fflush(dbg); }
 
     int i;
     for (i = 0; i < level->spiralLen; i++) {
@@ -481,6 +489,7 @@ int Level_Load(Level* level) {
             if (dbg) fclose(dbg);
             return 0;
         }
+        if (dbg && (i < 8 || i == level->spiralLen-1)) { fprintf(dbg, "Level_Load: spiral[%d]=t1=%u t2=%u x=%u y=%u\n", i, t1, t2, x, y); fflush(dbg); }
 
         level->spiral[i].t1 = (char)t1;
         level->spiral[i].t2 = (char)t2;

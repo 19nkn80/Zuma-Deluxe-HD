@@ -200,13 +200,28 @@ SDL_Texture* Engine_TextureLoad(const char* fileName) {
 
     SDL_Surface* loadedSurface = IMG_Load(fileName);
     if(!loadedSurface) {
+        FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a");
+        if (flog) { fprintf(flog, "IMG_Load failed for %s: %s\n", fileName, IMG_GetError()); fclose(flog); }
         Engine_PushErrorFile(fileName, IMG_GetError());
         return NULL;
     } else {
         newTexture = SDL_CreateTextureFromSurface( 
             engine.render, loadedSurface);
-        if (!newTexture) 
+        if (!newTexture) {
+            FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a");
+            if (flog) { fprintf(flog, "SDL_CreateTextureFromSurface failed for %s: %s\n", fileName, SDL_GetError()); fclose(flog); }
             Engine_PushErrorFile(fileName, SDL_GetError());
+        } else {
+            /* Log texture info for diagnostics */
+            int w=0,h=0,fmt=0;
+            if (SDL_QueryTexture(newTexture, &fmt, NULL, &w, &h) == 0) {
+                FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a");
+                if (flog) { fprintf(flog, "Loaded texture %s -> tex=%p size=%dx%d fmt=%d\n", fileName, (void*)newTexture, w, h, fmt); fclose(flog); }
+            } else {
+                FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a");
+                if (flog) { fprintf(flog, "Loaded texture %s but SDL_QueryTexture failed: %s\n", fileName, SDL_GetError()); fclose(flog); }
+            }
+        }
 
         SDL_FreeSurface( loadedSurface );
     }
@@ -476,49 +491,44 @@ int Engine_FontsLoad(const char** files, int n) {
 void Engine_DrawTexture(int texID, float x, float y) {
     if (texID < 0 || texID >= engine.texturesLen)
         return;
+    SDL_Texture* tex = engine.textures[texID];
+    if (!tex) {
+        FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTexture: texture id %d is NULL\n", texID); fclose(flog); }
+        return;
+    }
 
     int w, h;
-    SDL_QueryTexture(engine.textures[texID], NULL, NULL, &w, &h);
+    if (SDL_QueryTexture(tex, NULL, NULL, &w, &h) != 0) {
+        FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTexture: SDL_QueryTexture failed for id %d: %s\n", texID, SDL_GetError()); fclose(flog); }
+        return;
+    }
     SDL_FRect rect = {x-(w/2), y-(h/2), w, h};
 
-    SDL_RenderCopyF(
-        engine.render, 
-        engine.textures[texID], 
-        NULL, 
-        &rect
-    );
+    if (!engine.render) return;
+    if (SDL_RenderCopyF(engine.render, tex, NULL, &rect) != 0) {
+        FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTexture: SDL_RenderCopyF failed for id %d: %s\n", texID, SDL_GetError()); fclose(flog); }
+    }
 }
 
 void Engine_DrawTextureWithRot(int texID, float x, float y, float angle) {
     if (texID < 0 || texID >= engine.texturesLen)
         return;
-
-    int w, h;
-    SDL_QueryTexture(engine.textures[texID], NULL, NULL, &w, &h);
+    SDL_Texture* tex = engine.textures[texID];
+    if (!tex) { FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTextureWithRot: texture id %d is NULL\n", texID); fclose(flog); } return; }
+    int w,h;
+    if (SDL_QueryTexture(tex, NULL, NULL, &w, &h) != 0) { FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTextureWithRot: SDL_QueryTexture failed for id %d: %s\n", texID, SDL_GetError()); fclose(flog); } return; }
     SDL_FRect rect = {x-(w/2), y-(h/2), w, h};
-
-    SDL_RenderCopyExF(
-        engine.render, 
-        engine.textures[texID],
-        NULL,
-        &rect,
-        angle,
-        NULL,
-        SDL_FLIP_NONE
-    );
+    if (!engine.render) return;
+    if (SDL_RenderCopyExF(engine.render, tex, NULL, &rect, angle, NULL, SDL_FLIP_NONE) != 0) { FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTextureWithRot: SDL_RenderCopyExF failed for id %d: %s\n", texID, SDL_GetError()); fclose(flog); } }
 }
 
 void Engine_DrawTextureSDL(SDL_Texture* tex, float x, float y) {
-    int w, h;
-    SDL_QueryTexture(tex, NULL, NULL, &w, &h);
+    if (!tex) { FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTextureSDL: tex is NULL\n"); fclose(flog); } return; }
+    int w,h;
+    if (SDL_QueryTexture(tex, NULL, NULL, &w, &h) != 0) { FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTextureSDL: SDL_QueryTexture failed: %s\n", SDL_GetError()); fclose(flog); } return; }
     SDL_FRect rect = {x-(w/2), y-(h/2), w, h};
-
-    SDL_RenderCopyF(
-        engine.render, 
-        tex, 
-        NULL, 
-        &rect
-    );
+    if (!engine.render) return;
+    if (SDL_RenderCopyF(engine.render, tex, NULL, &rect) != 0) { FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a"); if (flog) { fprintf(flog, "DrawTextureSDL: SDL_RenderCopyF failed: %s\n", SDL_GetError()); fclose(flog); } }
 }
 
 void Engine_DrawTextScale(const char* str, int fontID, float scale, float x, float y) {

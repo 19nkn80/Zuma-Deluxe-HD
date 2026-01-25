@@ -28,22 +28,45 @@ static struct {
 
 
 static int ApplicationZuma_LoadResources(void) {
-    if (!Engine_LoadSettings())
+    if (!Engine_LoadSettings()) {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) { fprintf(flog, "LoadResources: Engine_LoadSettings failed\n"); fclose(flog); }
         return 9;
+    }
 
-    if (!Engine_TexturesLoad(filesTextures, TEXTURES_COUNT))
+    if (!Engine_TexturesLoad(filesTextures, TEXTURES_COUNT)) {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) { fprintf(flog, "LoadResources: Engine_TexturesLoad failed\n"); fclose(flog); }
         return 3;
-    if (!Engine_FontsLoad(filesFonts, FONTS_COUNT))
+    }
+    if (!Engine_FontsLoad(filesFonts, FONTS_COUNT)) {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) { fprintf(flog, "LoadResources: Engine_FontsLoad failed\n"); fclose(flog); }
         return 4;
-    if (!Engine_SoundsLoad(filesSounds, SOUNDS_COUNT))
+    }
+    if (!Engine_SoundsLoad(filesSounds, SOUNDS_COUNT)) {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) { fprintf(flog, "LoadResources: Engine_SoundsLoad failed\n"); fclose(flog); }
         return 5;
-    if (!Engine_SoundsSfxLoad(filesSoundsSfx, SOUNDS_SFX_COUNT))
+    }
+    if (!Engine_SoundsSfxLoad(filesSoundsSfx, SOUNDS_SFX_COUNT)) {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) { fprintf(flog, "LoadResources: Engine_SoundsSfxLoad failed\n"); fclose(flog); }
         return 6;
-    if (!Engine_MusicLoad(fileMusic))
+    }
+    if (!Engine_MusicLoad(fileMusic)) {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) { fprintf(flog, "LoadResources: Engine_MusicLoad failed\n"); fclose(flog); }
         return 7;
+    }
 
-    if (!LevelMgr_LoadLevels("levels.xml"))
+    if (!LevelMgr_LoadLevels("levels.xml")) {
+        FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
+        if (flog) { fprintf(flog, "LoadResources: LevelMgr_LoadLevels failed\n"); fclose(flog); }
         return 8;
+    }
+    /* All resources loaded successfully */
+    return 0;
 }
 
 
@@ -51,8 +74,25 @@ static int ApplicationZuma_ShowStartupImage(void) {
     char path[STR_PATH_BUFFER_SIZE];
     snprintf(path, STR_PATH_BUFFER_SIZE, "%s/images/disclaimer.jpg", engine.contentPath);
     SDL_Texture* texDisc = Engine_TextureLoad(path);
+    FILE* flog = fopen("/tmp/zuma_texture_errors.log", "a");
+    if (flog) {
+        fprintf(flog, "ShowStartupImage: requested %s -> tex=%p\n", path, (void*)texDisc);
+        fclose(flog);
+    }
     if (!texDisc)
         return 10;
+
+    /* Sanity-check the texture before rendering */
+    {
+        int w=0,h=0,fmt=0;
+        if (SDL_QueryTexture(texDisc, &fmt, NULL, &w, &h) != 0) {
+            FILE* flog2 = fopen("/tmp/zuma_texture_errors.log", "a");
+            if (flog2) { fprintf(flog2, "ShowStartupImage: SDL_QueryTexture failed for %s: %s\n", path, SDL_GetError()); fclose(flog2); }
+        } else {
+            FILE* flog2 = fopen("/tmp/zuma_texture_errors.log", "a");
+            if (flog2) { fprintf(flog2, "ShowStartupImage: texture %p size=%dx%d fmt=%d\n", (void*)texDisc, w, h, fmt); fclose(flog2); }
+        }
+    }
 
     SDL_RenderCopy(engine.render, texDisc, NULL, NULL);
     SDL_RenderPresent(engine.render);

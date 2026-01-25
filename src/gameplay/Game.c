@@ -1,4 +1,5 @@
 #include "Game.h"
+#include <stdio.h>
 
 void constrain(int* a, int min, int max) {
     if (*a < min)
@@ -619,6 +620,11 @@ void Game_DrawFinish(Game* game) {
 }
 
 void Game_DrawHUD(Game* game) {
+    if (!game) return;
+    if (!game->settings) {
+        fprintf(stderr, "Game_DrawHUD: NULL game->settings (game=%p)\n", (void*)game);
+        return;
+    }
     Animation anim;
     SDL_Rect animBorderRect = {0, 51, 1280, 730};
     Animation_Init(&anim, TEX_GAME_HUD, animBorderRect);
