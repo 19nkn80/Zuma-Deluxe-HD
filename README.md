@@ -117,12 +117,3 @@ done
 
 Siehe Datei: [LICENSE](LICENSE)
 
----
-
-Wenn du willst, kann ich noch:
-- Screenshots oder GIFs in die README einfügen
-- Badges für CI / Releases ergänzen
-
-Sage kurz, ob du noch mehr Deko (z. B. farbige Emojis oder zusätzliche Badges) möchtest.
-
-
