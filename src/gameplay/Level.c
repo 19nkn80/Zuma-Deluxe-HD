@@ -243,10 +243,13 @@ int LevelMgr_LoadLevels(const char* fileName) {
     XML_SetElementHandler(parser, XML_StartElement, XML_EndElement);
 
     do {
-        int len = (int)fread(buff, 1, sizeof(buff), fp);
-        done = len < sizeof(buff);
+        int len = (int)fread(buff, 1, XML_BUFF_SIZE, fp);
+        done = len < XML_BUFF_SIZE;
         if (XML_Parse(parser, buff, len, done) == XML_STATUS_ERROR) {
             Engine_PushErrorFile(path, XML_ErrorString(XML_GetErrorCode(parser)));
+            free(buff);
+            fclose(fp);
+            XML_ParserFree(parser);
             return 0;
         }
     } while(!done);
@@ -478,23 +481,24 @@ int Level_Load(Level* level) {
 
     int i;
     for (i = 0; i < level->spiralLen; i++) {
-        unsigned char t1, t2, x, y;
+        unsigned char t1, t2;
+        signed char sx, sy;
         if (fread(&t1, 1, 1, file) != 1 ||
             fread(&t2, 1, 1, file) != 1 ||
-            fread(&x, 1, 1, file) != 1 ||
-            fread(&y, 1, 1, file) != 1) {
+            fread(&sx, 1, 1, file) != 1 ||
+            fread(&sy, 1, 1, file) != 1) {
             if (dbg) { fprintf(dbg, "Level_Load: failed to read spiral element %d/%d on '%s'\n", i, level->spiralLen, path); }
             free(level->spiral);
             fclose(file);
             if (dbg) fclose(dbg);
             return 0;
         }
-        if (dbg && (i < 8 || i == level->spiralLen-1)) { fprintf(dbg, "Level_Load: spiral[%d]=t1=%u t2=%u x=%u y=%u\n", i, t1, t2, x, y); fflush(dbg); }
+        if (dbg && (i < 8 || i == level->spiralLen-1)) { fprintf(dbg, "Level_Load: spiral[%d]=t1=%u t2=%u sx=%d sy=%d\n", i, t1, t2, (int)sx, (int)sy); fflush(dbg); }
 
         level->spiral[i].t1 = (char)t1;
         level->spiral[i].t2 = (char)t2;
-        level->spiral[i].dx = (float)x / 100.0f;
-        level->spiral[i].dy = (float)y / 100.0f;
+        level->spiral[i].dx = (float)sx / 100.0f;
+        level->spiral[i].dy = (float)sy / 100.0f;
     }
 
     fclose(file);
