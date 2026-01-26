@@ -162,7 +162,10 @@ void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballCh
 
 		if (collBall != -1) {
 			bulletsArr->bullets[i].onScreen = 0;
-			
+            
+			FILE* dbg = fopen("/tmp/zuma_bullets.log", "a");
+			if (dbg) { fprintf(dbg, "HitBall: idx=%d bullet=(%f,%f) color=%d collBall=%d\n", i, bulletsArr->bullets[i].x, bulletsArr->bullets[i].y, bulletsArr->bullets[i].color, collBall); fclose(dbg); }
+
 			char isInsertBack = Bullet_isInsertInBack(
 				&bulletsArr->bullets[i], 
 				&ballChain->balls[collBall], spiral);
@@ -177,6 +180,8 @@ void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballCh
 			int gapIdx = Bullet_IsCollidingWithGap(&bulletsArr->bullets[i], ballChain);
 			if (gapIdx != -1) {
 				bulletsArr->bullets[i].onScreen = 0;
+				FILE* dbg2 = fopen("/tmp/zuma_bullets.log", "a");
+				if (dbg2) { fprintf(dbg2, "GapDetected: idx=%d bullet=(%f,%f) color=%d gapInsert=%d\n", i, bulletsArr->bullets[i].x, bulletsArr->bullets[i].y, bulletsArr->bullets[i].color, gapIdx); fclose(dbg2); }
 				// insert at gap (not inserting to back)
 				BallChain_Insert(ballChain, gapIdx, bulletsArr->bullets[i].color, 0);
 			}
