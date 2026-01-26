@@ -6,6 +6,8 @@
 
 Kurze Anleitung, um den Fork von *Zuma Deluxe HD* unter Linux zu kompilieren und auszuführen. Die Schritte sind bewusst kompakt gehalten — weiter unten sind Befehle und Hinweise.
 
+Momentan sind noch keine fertigen Downloadbinaries oder Pakete vorhanden, da sich das Spiel noch in einer sehr frühen Phase befindet. Falls es diesbezüglich Änderungen geben sollte, werde ich es hier vermerken.
+
 Inhaltsverzeichnis
 - [Kurzbeschreibung](#kurzbeschreibung)
 - [Voraussetzungen](#voraussetzungen)
