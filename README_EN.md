@@ -1,29 +1,12 @@
-````markdown
 # Zuma Deluxe HD — Linux build 🇬🇧
 
 ![Language](https://img.shields.io/badge/language-C-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux-orange)
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 
-Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. The steps are intentionally compact — concrete commands and notes appear below.
+Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. The steps are kept compact — commands and notes are provided below.
 
-There are currently no prebuilt binaries or packages available; the project is still in an early phase. Any release information will be noted here.
-
-Table of Contents
-- [Short description](#short-description)
-- [Requirements](#requirements)
-- [Quick start](#quick-start)
-- [Important fixes](#important-fixes)
-````markdown
-# Zuma Deluxe HD — Linux build 🇬🇧
-
-![Language](https://img.shields.io/badge/language-C-blue)
-![Platform](https://img.shields.io/badge/platform-Linux-orange)
-![Status](https://img.shields.io/badge/status-experimental-yellow)
-
-Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. The steps are intentionally compact — concrete commands and notes appear below.
-
-There are currently no prebuilt binaries or packages available; the project is still in an early phase. Any release information will be noted here.
+There are currently no prebuilt binaries or packages available, as the project is still in an early state. Any changes regarding releases will be noted here.
 
 Table of Contents
 - [Short description](#short-description)
@@ -45,7 +28,7 @@ Install the required system packages (Debian/Ubuntu):
 
 ## Zuma Deluxe HD — Build & Dependencies (Linux)
 
-Quick guide to build and run the project on Linux. Focused on CMake/make and required libraries.
+Short guide to build and run the project on Linux. Focused on CMake/make and required libraries.
 
 ## Prerequisites (Debian/Ubuntu)
 
@@ -88,26 +71,43 @@ cmake ..
 make -j$(nproc)
 
 # run the game
-````markdown
-# Zuma Deluxe HD — Linux build 🇬🇧
+cd bin
+./ZumaHD
+```
 
-![Language](https://img.shields.io/badge/language-C-blue)
-![Platform](https://img.shields.io/badge/platform-Linux-orange)
-![Status](https://img.shields.io/badge/status-experimental-yellow)
+If CMake reports missing includes or linker errors related to `lib/bass`, adjust `CMakeLists.txt` or set `LD_LIBRARY_PATH` to the `lib/bass` folder.
 
-Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. The steps are intentionally compact — concrete commands and notes appear below.
+### Optional: Debug / ASan build
 
-There are currently no prebuilt binaries or packages available; the project is still in an early phase. Any release information will be noted here.
+For debugging with AddressSanitizer use a debug build configuration:
 
-Table of Contents
-- [Short description](#short-description)
-- [Requirements](#requirements)
-- [Quick start](#quick-start)
-- [Important fixes](#important-fixes)
-- [CMake](#cmake)
-- [Build & Run](#build--run)
-- [Project layout](#project-layout)
-- [License](#license)
+```bash
+cmake -DCMAKE_BUILD_TYPE=Debug -DASAN=ON ..
+make -j$(nproc)
+```
+
+(CMake options depend on `CMakeLists.txt`; you may need to extend `CFLAGS`/`CXXFLAGS` manually.)
+
+## Important fixes
+
+- `content/` contains levels, images and sounds. Ensure `engine.contentPath` points to this directory (default: `content/`).
+- Some image/level files are expected under `build/bin/content` — if required, create a symlink in `build/bin`:
+
+```bash
+cd build/bin
+ln -s ../../content content
+```
+- On some systems additional dev packages (e.g. `libasound2-dev`) may be required for audio.
+
+## Troubleshooting
+
+- `git pull` before `git push`: if `git push` is rejected, run `git pull --rebase origin main` and then push.
+- Linker errors: verify that `lib/bass` is installed and available in `LD_LIBRARY_PATH` or `/usr/local/lib`.
+
+## Project layout
+
+- `src/` — source code
+- `content/` — game content (levels, images, sounds)
 - `lib/` — third-party libraries (e.g. `lib/bass`)
 - `build/` — build output
 
@@ -116,6 +116,3 @@ Table of Contents
 See file: [LICENSE](LICENSE)
 
 ---
-
-
-````
