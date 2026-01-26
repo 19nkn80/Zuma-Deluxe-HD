@@ -88,43 +88,26 @@ cmake ..
 make -j$(nproc)
 
 # run the game
-cd bin
-./ZumaHD
-```
+````markdown
+# Zuma Deluxe HD — Linux build 🇬🇧
 
-If CMake reports missing includes or linker errors related to `lib/bass`, adjust `CMakeLists.txt` or set `LD_LIBRARY_PATH` to the `lib/bass` folder.
+![Language](https://img.shields.io/badge/language-C-blue)
+![Platform](https://img.shields.io/badge/platform-Linux-orange)
+![Status](https://img.shields.io/badge/status-experimental-yellow)
 
-### Optional: Debug / ASan build
+Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. The steps are intentionally compact — concrete commands and notes appear below.
 
-For debugging with AddressSanitizer use a debug build configuration:
+There are currently no prebuilt binaries or packages available; the project is still in an early phase. Any release information will be noted here.
 
-```bash
-cmake -DCMAKE_BUILD_TYPE=Debug -DASAN=ON ..
-make -j$(nproc)
-```
-
-(CMake options depend on `CMakeLists.txt`; you may need to extend `CFLAGS`/`CXXFLAGS` manually.)
-
-## Important fixes
-
-- `content/` contains levels, images and sounds. Ensure `engine.contentPath` points to this directory (default: `content/`).
-- Some image/level files are expected under `build/bin/content` — if required, create a symlink in `build/bin`:
-
-```bash
-cd build/bin
-ln -s ../../content content
-```
-- On some systems additional dev packages (e.g. `libasound2-dev`) may be required for audio.
-
-## Troubleshooting
-
-- `git pull` before `git push`: if `git push` is rejected, run `git pull --rebase origin main` and then push.
-- Linker errors: verify that `lib/bass` is installed and available in `LD_LIBRARY_PATH` or `/usr/local/lib`.
-
-## Project layout
-
-- `src/` — source code
-- `content/` — game content (levels, images, sounds)
+Table of Contents
+- [Short description](#short-description)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Important fixes](#important-fixes)
+- [CMake](#cmake)
+- [Build & Run](#build--run)
+- [Project layout](#project-layout)
+- [License](#license)
 - `lib/` — third-party libraries (e.g. `lib/bass`)
 - `build/` — build output
 
