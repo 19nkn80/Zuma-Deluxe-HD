@@ -9,15 +9,6 @@ Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. Steps 
 
 There are currently no prebuilt binaries or packages available, as the project is still in an early state. Any changes regarding releases will be noted here.
 ```markdown
-# Zuma Deluxe HD — Linux build 🇬🇧
-
-![Language](https://img.shields.io/badge/language-C-blue)
-![Platform](https://img.shields.io/badge/platform-Linux-orange)
-![Status](https://img.shields.io/badge/status-experimental-yellow)
-
-Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. Steps are kept compact — commands and notes are provided below.
-
-There are currently no prebuilt binaries or packages available, as the project is still in an early state. Any changes regarding releases will be noted here.
 
 Table of Contents
 - [Short description](#short-description)
