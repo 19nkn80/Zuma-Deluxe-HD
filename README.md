@@ -1,10 +1,12 @@
-# Zuma Deluxe HD — Linux build
+# Zuma Deluxe HD — Linux build 🇩🇪
 
 ![Language](https://img.shields.io/badge/language-C-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux-orange)
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 
 Kurze Anleitung, um den Fork von *Zuma Deluxe HD* unter Linux zu kompilieren und auszuführen. Die Schritte sind bewusst kompakt gehalten — weiter unten sind Befehle und Hinweise.
+
+Momentan sind noch keine fertigen Downloadbinaries oder Pakete vorhanden, da sich das Spiel noch in einer sehr frühen Phase befindet. Falls es diesbezüglich Änderungen geben sollte, werde ich es hier vermerken.
 
 Inhaltsverzeichnis
 - [Kurzbeschreibung](#kurzbeschreibung)
@@ -23,97 +25,96 @@ Dieses Repository enthält den Quellcode von *Zuma Deluxe HD* mit Anpassungen f�
 ## Voraussetzungen
 
 Installiere die benötigten Systempakete (Debian/Ubuntu):
+# Zuma Deluxe HD — Build & Abhängigkeiten (Linux)
+
+Kurzanleitung, um das Projekt unter Linux zu bauen und auszuführen. Konzentriert auf CMake/make und benötigte Bibliotheken.
+
+## Voraussetzungen (Debian/Ubuntu)
+
+Installiere die benötigten Pakete:
 
 ```bash
-# Paketlisten aktualisieren
 sudo apt update
-# Benötigte Pakete installieren
-sudo apt install -y cmake libsdl2-dev libsdl2-image-dev libexpat1-dev git unzip wget
+sudo apt install -y build-essential cmake git libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libexpat1-dev libjpeg-dev libpng-dev
 ```
 
-Für andere Distributionen passen die Paketnamen ggf. an.
+Zusätzlich benötigt das Projekt die proprietäre BASS-Audio-Bibliothek (nicht in Paketquellen):
 
-## Schnellstart
+- `libbass` (BASS) — Audio-Engine von un4seen. Lade das passende Linux-Paket von https://www.un4seen.com/files/ herunter und lege die Dateien in `lib/bass/`.
+- `libbass_fx` (optional) — BASS-FX Erweiterungen (empfohlen für Musik/effekte). Ebenfalls in `lib/bass-fx/` ablegen.
 
-1. Repo klonen
-
-```bash
-# In das Home-Verzeichnis wechseln
-cd ~
-# Repository klonen
-git clone https://github.com/19nkn80/Zuma-Deluxe-HD.git
-cd Zuma-Deluxe-HD
-# Optional: Release-Tag auschecken
-git checkout release-v0.1.0
-```
-
-2. BASS-Bibliotheken herunterladen (Audio)
+Beispiel (Download & Entpacken):
 
 ```bash
-# Bibliotheksverzeichnis anlegen
 mkdir -p lib
-# BASS herunterladen und entpacken
-wget http://www.un4seen.com/files/bass24-linux.zip -O lib/bass-linux.zip
+wget https://www.un4seen.com/files/bass24-linux.zip -O lib/bass-linux.zip
 unzip lib/bass-linux.zip -d lib/bass
-# BASS-FX herunterladen und entpacken
-wget http://www.un4seen.com/files/z/0/bass_fx24-linux.zip -O lib/bass-fx-linux.zip
+wget https://www.un4seen.com/files/bass_fx-linux.zip -O lib/bass-fx-linux.zip
 unzip lib/bass-fx-linux.zip -d lib/bass-fx
 ```
 
-## Wichtige Korrekturen
+Hinweis: Dateinamen und Links können sich ändern; prüfe die un4seen-Webseite.
 
-Einige einfache automatische Korrekturen, die oft nötig sind:
+## Build (CMake + make)
 
-```bash
-# SDL_Image.h -> SDL_image.h (Groß-/Kleinschreibung)
-find src/ -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i 's/SDL_Image\.h/SDL_image.h/g' {} +
-
-# Fehlt das min() Makro: in die betroffene Datei einfügen (Beispiel)
-sed -i '1i #ifndef min\n#define min(a,b) ((a) < (b) ? (a) : (b))\n#endif\n' src/menu/MenuMgr.c
-
-# Windows-Pfade (\\) -> Unix-Pfade (/)
-find src/ -type f -name "*.c" -exec sed -i 's|\\\\|/|g' {} +
-```
-
-## CMake
-
-Falls kein CMake vorhanden ist, siehe oben. Eine minimale `CMakeLists.txt` wird im Repo angeboten — für Anpassungen an Pfade zu lokalen `lib/bass` und `lib/bass-fx` prüfen.
-
-> TIPP: Wenn Linker-Fehler zu mehrfachen Definitionen auftreten, hilft oft der Flag `-fcommon` in den C-Flags.
-
-## Build & Start
+Empfohlene Schritte im Projekt-Root:
 
 ```bash
-# Build-Verzeichnis anlegen und betreten
+# Erstelle und betrete das Build-Verzeichnis
 mkdir -p build && cd build
-# CMake-Konfiguration erzeugen
+
+# Konfiguriere mit CMake
 cmake ..
-# Kompilieren (parallel mit allen Kernen)
+
+# Kompiliere (parallel)
 make -j$(nproc)
 
-# In das Ausgabeverzeichnis wechseln und Spiel starten
+# Starte das Spiel
 cd bin
 ./ZumaHD
 ```
 
-Wenn Inhalte fehlen, können symbolische Links auf `content/` im Projekt-Root helfen:
+Wenn CMake Linker- oder Include-Fehler wegen `lib/bass` auftreten, passe `CMakeLists.txt` an oder setze `LD_LIBRARY_PATH` auf das entsprechende `lib/bass`-Verzeichnis.
+
+### Optional: Debug / ASan-Build
+
+Für Debugging mit AddressSanitizer kannst du eine Debug-Konfiguration nutzen:
 
 ```bash
-# In build/bin wechseln und symbolische Links zu content erstellen
-cd build/bin
-for dir in ../../content/*/; do
-  ln -s "$dir" "$(basename "$dir")"
-done
+cmake -DCMAKE_BUILD_TYPE=Debug -DASAN=ON ..
+make -j$(nproc)
 ```
 
-## Ordnerstruktur (Kurz)
+(Die CMake-Optionen hängen von der vorhandenen `CMakeLists.txt` ab; ggf. `CFLAGS`/`CXXFLAGS` erweitern.)
+
+## Wichtige Hinweise
+
+- `content/` enthält Level, Bilder und Sounds. Stelle sicher, dass `engine.contentPath` korrekt auf dieses Verzeichnis zeigt (Standard: `content/`).
+- Manche Bilder/Level-Dateien sind im Projekt unter `build/bin/content` erwartet — falls nötig, erzeuge symbolische Links im `build/bin`-Verzeichnis:
+
+```bash
+cd build/bin
+ln -s ../../content content
+```
+
+- Auf einigen Systemen sind zusätzliche dev-Pakete (z.B. `libasound2-dev`) für Audio nötig.
+
+## Fehlerbehebung
+
+- `git pull` vor `git push`: Wenn `git push` abgelehnt wird, führe `git pull --rebase origin main` aus und pushe danach.
+- Linker-Fehler: Prüfe, ob `lib/bass` korrekt installiert und in `LD_LIBRARY_PATH` oder `/usr/local/lib` vorhanden ist.
+
+## Ordnerübersicht
 
 - `src/` — Quellcode
 - `content/` — Spielinhalte (Levels, Bilder, Sounds)
-- `lib/` — Drittanbieter-Bibliotheken (BASS, BASS-FX)
+- `lib/` — Drittanbieter-Bibliotheken (z. B. `lib/bass`)
 - `build/` — Build-Ausgabe
 
 ## Lizenz
 
 Siehe Datei: [LICENSE](LICENSE)
+
+---
+
 

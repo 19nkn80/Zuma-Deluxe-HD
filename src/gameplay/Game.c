@@ -85,7 +85,8 @@ void Game_Init(Game* game, int lvlID, int difficulty) {
 
     game->DEBUG = false;
     game->isRunning = true;
-    game->isFirstTime = true;
+    /* For debugging: allow shooting immediately (skip first-time gating) */
+    game->isFirstTime = false;
     game->chain.isGenerating = true;
 
     //////////////////////////////////////////////////////////////////////////
@@ -121,6 +122,40 @@ void Game_Init(Game* game, int lvlID, int difficulty) {
         game->finishPos.y += game->lvl->spiral[i].dy * engine.scale_y;
     }
 
+    /* Startup diagnostics: dump bullets and ball alphas for offline inspection */
+    {
+        FILE* fb = fopen("/tmp/zuma_bullets.log", "w");
+        if (fb) {
+            fprintf(fb, "StartupBullets: BULLETS_ARR_MAX_LEN=%d\n", BULLETS_ARR_MAX_LEN);
+            fprintf(fb, "bullets.len=%d\n", game->bullets.len);
+            for (int i = 0; i < BULLETS_ARR_MAX_LEN; i++) {
+                fprintf(fb, "idx=%d onScreen=%d x=%f y=%f\n", i, game->bullets.bullets[i].onScreen, game->bullets.bullets[i].x, game->bullets.bullets[i].y);
+            }
+            fclose(fb);
+        }
+
+        FILE* ba = fopen("/tmp/zuma_balls_alpha.log", "w");
+        if (ba) {
+            fprintf(ba, "StartupBalls: chain.len=%d\n", game->chain.len);
+            for (int i = 0; i < game->chain.len; i++) {
+                fprintf(ba, "idx=%d color=%d anim.a=%d isExploding=%d inTunnel=%d startAnim=%d pos=%f\n",
+                    i,
+                    game->chain.balls[i].color,
+                    game->chain.balls[i].anim.color.a,
+                    game->chain.balls[i].isExploding,
+                    game->chain.balls[i].inTunnel,
+                    game->chain.balls[i].startAnim,
+                    game->chain.balls[i].pos);
+            }
+            fclose(ba);
+        }
+
+        FILE* fg = fopen("/tmp/zuma_frog_state.log", "w");
+        if (fg) {
+            fprintf(fg, "frog.pos=(%f,%f) forward=(%f,%f) shift=%d color=%d nextColor=%d\n", game->frog.x, game->frog.y, game->frog.forwardX, game->frog.forwardY, (int)game->frog.shift, game->frog.color, game->frog.nextColor);
+            fclose(fg);
+        }
+    }
     game->scoreRect.x = 773;
     game->scoreRect.y = 28;
     game->scoreRect.w = 0;
@@ -407,6 +442,13 @@ void Game_Update(Game* game, int* inMenu, int mouseClicked) {
     }
 
     if (isShooted && !(int)game->frog.shift && game->btnMenu.state != BTN_CLICKED) {
+        FILE* dbgshot = fopen("/tmp/zuma_bullets.log", "a");
+        if (dbgshot) {
+            fprintf(dbgshot, "TryShoot: isShooted=%d shift=%d btn=%d fwd=(%f,%f) color=%d\n",
+                isShooted, (int)game->frog.shift, game->btnMenu.state,
+                game->frog.forwardX, game->frog.forwardY, game->frog.color);
+            fclose(dbgshot);
+        }
         BulletsArr_AddBullet(&game->bullets, &game->frog);
         Engine_PlaySound(SND_FIREBALL1);
 

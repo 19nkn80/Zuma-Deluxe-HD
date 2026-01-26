@@ -39,6 +39,26 @@ static int ApplicationZuma_LoadResources(void) {
         if (flog) { fprintf(flog, "LoadResources: Engine_TexturesLoad failed\n"); fclose(flog); }
         return 3;
     }
+        /* Log texture sizes for debugging sprite atlas issues */
+        {
+            FILE* tf = fopen("/tmp/zuma_texture_sizes.log", "w");
+            if (tf) {
+                SDL_Texture* tex = NULL;
+                for (int i = 0; i < TEXTURES_COUNT; i++) {
+                    tex = Engine_GetTextureSDL(i);
+                    if (!tex) {
+                        fprintf(tf, "tex[%d]=NULL file=%s\n", i, filesTextures[i]);
+                        continue;
+                    }
+                    int w=0,h=0;
+                    if (SDL_QueryTexture(tex, NULL, NULL, &w, &h) == 0)
+                        fprintf(tf, "tex[%d]=%s size=%dx%d\n", i, filesTextures[i], w, h);
+                    else
+                        fprintf(tf, "tex[%d]=%s queryfail\n", i, filesTextures[i]);
+                }
+                fclose(tf);
+            }
+        }
     if (!Engine_FontsLoad(filesFonts, FONTS_COUNT)) {
         FILE* flog = fopen("/tmp/zuma_error_log.txt", "a");
         if (flog) { fprintf(flog, "LoadResources: Engine_FontsLoad failed\n"); fclose(flog); }

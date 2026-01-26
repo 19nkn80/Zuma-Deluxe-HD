@@ -1,11 +1,13 @@
 #include "BallChain.h"
 #include <math.h>
+#include <execinfo.h>
+#include <stdlib.h>
 
 void Ball_Init(Ball* ball, float pos, float x, float y, char isPusher, 
 	char color, char bonus) {
 	ball->pos = pos;
-	ball->x = (x + 104) * 1.5;
-	ball->y = y * 1.5;
+	ball->x = (x + 104) * engine.scale_x;
+	ball->y = y * engine.scale_y;
 	ball->color = color;
 	ball->isInserted = 0;
 	ball->isExploding = 0;
@@ -20,17 +22,71 @@ void Ball_Init(Ball* ball, float pos, float x, float y, char isPusher,
 	ball->startAnim = false;
 	
 	Ball_InitAnim(ball);
+
+	/* Log creation for debugging color/frame issues */
+	{
+		FILE* dbg = fopen("/tmp/zuma_ball_create.log", "a");
+		if (dbg) {
+			fprintf(dbg, "BallInit: color=%d frameX=%d frameY=%d pos=%f\n", ball->color, ball->anim.framePos.x, ball->anim.framePos.y, ball->pos);
+			fclose(dbg);
+		}
+	}
+
+	/* Defensive: ensure color in valid range (0..5) and frame fits texture */
+	if (ball->color < 0 || ball->color > 5) {
+		FILE* dbg = fopen("/tmp/zuma_ball_create.log", "a");
+		if (dbg) {
+			fprintf(dbg, "BadColorInit: orig_color=%d pos=%f -> clamped\n", ball->color, ball->pos);
+			fclose(dbg);
+		}
+		ball->color = (char)(abs(ball->color) % 6);
+		/* re-init animation with corrected color */
+		Ball_InitAnim(ball);
+	}
 }
 
 void Ball_InitAnim(Ball* ball) {
 	SDL_Rect animBallRect = {48 * ball->color, 0, 48, 48};
 	Animation_Init(&ball->anim, TEX_GAME_OBJECTS, animBallRect);
-	if (ball->startAnim)
-		ball->anim.color.a = 0;
+	/* Disable spawn fade-in: ensure full alpha on init */
+	ball->anim.color.a = 255;
 	if (ball->color == 0)
 		Animation_Set(&ball->anim, 0, 47, 0);
 	else 
 		Animation_Set(&ball->anim, 0, 50, 0);
+
+	/* Verify sprite frame rect fits in texture (debug) */
+	{
+		SDL_Texture* tex = Engine_GetTextureSDL(ball->anim.textureID);
+		if (tex) {
+			int tw=0, th=0;
+			if (SDL_QueryTexture(tex, NULL, NULL, &tw, &th) == 0) {
+				if (ball->anim.framePos.x + ball->anim.framePos.w > tw || ball->anim.framePos.y + ball->anim.framePos.h > th) {
+					FILE* dbg = fopen("/tmp/zuma_texture_frame_errors.log", "a");
+					if (dbg) {
+						fprintf(dbg, "BadFrame: color=%d frameX=%d frameY=%d frameW=%d frameH=%d texW=%d texH=%d\n",
+							ball->color, ball->anim.framePos.x, ball->anim.framePos.y, ball->anim.framePos.w, ball->anim.framePos.h, tw, th);
+
+						/* write a small backtrace to help find origin of bad color/frame */
+						void* bt[32]; int bt_sz = backtrace(bt, 32);
+						char** bt_syms = backtrace_symbols(bt, bt_sz);
+						if (bt_syms) {
+							for (int _i = 0; _i < bt_sz; _i++)
+								fprintf(dbg, "  bt[%d]=%s\n", _i, bt_syms[_i]);
+							free(bt_syms);
+						}
+
+						/* dump small memory window around the Ball structure to help diagnose corruption */
+						unsigned char* p = (unsigned char*)ball;
+						fprintf(dbg, "BallPtr=%p color_addr=%p bytes=", (void*)ball, (void*)&ball->color);
+						for (int _b = 0; _b < 32; _b++) fprintf(dbg, "%02x", p[_b]);
+						fprintf(dbg, "\n");
+						fclose(dbg);
+					}
+				}
+			}
+		}
+	}
 }
 
 void Ball_Draw(Ball* ball) {
@@ -38,11 +94,9 @@ void Ball_Draw(Ball* ball) {
 		Animation_SetFrame(&ball->anim, ((int)ball->pos) % ball->anim.endFrame);
 
 	if (ball->startAnim) {
-		ball->anim.color.a+=15;
-		if (ball->anim.color.a >= 255) {
-			ball->anim.color.a = 255;
-			ball->startAnim = false;
-		}
+		/* previously performed fade-in here; disabled to avoid transparent spawn */
+		ball->anim.color.a = 255;
+		ball->startAnim = false;
 	}
 
 	Animation_SetAngle(&ball->anim, ball->ang - 90);
@@ -57,6 +111,49 @@ void Ball_Copy(Ball* src, Ball* dst) {
 	dst->combo = src->combo;
 	dst->bonus = src->bonus;
 	dst->anim = src->anim;
+	/* Defensive: validate colors */
+	if (src->color < 0 || src->color > 5) {
+		FILE* dbg = fopen("/tmp/zuma_ball_copy.log", "a");
+		if (dbg) {
+			fprintf(dbg, "BadSrcColorCopy: src_color=%d -> clamped\n", src->color);
+			fclose(dbg);
+		}
+		src->color = (char)(abs(src->color) % 6);
+	}
+
+	/* log copies to help track propagated frame offsets/colors */
+	{
+		FILE* dbg = fopen("/tmp/zuma_ball_copy.log", "a");
+		if (dbg) {
+			fprintf(dbg, "BallCopy: src_color=%d dst_color=%d frameX=%d frameY=%d\n", src->color, dst->color, dst->anim.framePos.x, dst->anim.framePos.y);
+			fclose(dbg);
+		}
+	}
+	/* force full opacity on copied anims to avoid propagating transient fade states */
+	dst->anim.color.a = 255;
+
+	/* Defensive: ensure frame rect fits texture; clamp if necessary and log */
+	{
+		SDL_Texture* tex = Engine_GetTextureSDL(dst->anim.textureID);
+		if (tex) {
+			int tw=0, th=0;
+			if (SDL_QueryTexture(tex, NULL, NULL, &tw, &th) == 0) {
+				if (dst->anim.framePos.x < 0 || dst->anim.framePos.y < 0 ||
+					dst->anim.framePos.x + dst->anim.framePos.w > tw ||
+					dst->anim.framePos.y + dst->anim.framePos.h > th) {
+					FILE* dbg = fopen("/tmp/zuma_texture_frame_errors.log", "a");
+					if (dbg) {
+						fprintf(dbg, "BadFrameCopy: src_color=%d dst_color=%d frameX=%d frameY=%d frameW=%d frameH=%d texW=%d texH=%d\n",
+							src->color, dst->color, dst->anim.framePos.x, dst->anim.framePos.y, dst->anim.framePos.w, dst->anim.framePos.h, tw, th);
+						fclose(dbg);
+					}
+					/* clamp to 0,0 if out-of-bounds to avoid crashes */
+					dst->anim.framePos.x = 0;
+					dst->anim.framePos.y = 0;
+				}
+			}
+		}
+	}
 	dst->spd = src->spd;
 	dst->goBack = src->goBack;
 	dst->isInserted = src->isInserted;
@@ -152,11 +249,13 @@ void BallChain_Append(BallChain* ballChain, Level* lvl, LevelSettings* settings)
 	}  else if (randInt(1, 100) < settings->repeatChance) {
 		int start, end;
 		BallChain_FindSubChain(ballChain, ballChain->len-1, &start, &end);
-		if (end - start + 1 < 4)
+		if (end - start + 1 < 4) {
 			color = ballChain->balls[ballChain->len - 1].color;
-		else {
+		} else {
+			/* pick a random color different from last */
+			color = randInt(0, ballChain->ballColors - 1);
 			while (color == ballChain->balls[ballChain->len - 1].color)
-					color = randInt(0, ballChain->ballColors - 1);
+				color = randInt(0, ballChain->ballColors - 1);
 		}
 
 	} else {
@@ -165,15 +264,25 @@ void BallChain_Append(BallChain* ballChain, Level* lvl, LevelSettings* settings)
 	}
 
 
-	Ball_Init(
-		&ballChain->balls[ballChain->len],
-		0,
-		lvl->spiralStart.x,
-		lvl->spiralStart.y,
-		0,
-		color,
-		0
-	);
+	{
+		float newPos = 0.0f;
+		if (ballChain->len > 0)
+			newPos = ballChain->balls[ballChain->len-1].pos - BALLS_CHAIN_PAD;
+		/* Log chosen color just before init to trace corruption */
+		{
+			FILE* dbg = fopen("/tmp/zuma_ball_create.log", "a");
+			if (dbg) { fprintf(dbg, "AppendColor: len=%d chosen_color=%d\n", ballChain->len, color); fclose(dbg); }
+		}
+		Ball_Init(
+			&ballChain->balls[ballChain->len],
+			newPos,
+			lvl->spiralStart.x,
+			lvl->spiralStart.y,
+			0,
+			color,
+			0
+		);
+	}
 	ballChain->len++;
 }
 
@@ -277,8 +386,8 @@ void BallChain_Update(BallChain* ballChain, SpiralDot* spiral, int spiralLen, in
 		}
 
 		float xx, yy;
-		xx = (ballChain->startX+104) * 1.5;
-		yy = ballChain->startY * 1.5;
+		xx = (ballChain->startX + 104) * engine.scale_x;
+		yy = ballChain->startY * engine.scale_y;
 		
 		ball->pos += ball->spd;
 
@@ -364,7 +473,7 @@ void BallChain_Update(BallChain* ballChain, SpiralDot* spiral, int spiralLen, in
 		int j;
 		for (j = 0; j < (int)ball->pos; j++) {
 			xx += spiral[j].dx * engine.scale_x;
-			yy += spiral[j].dy * engine.scale_x;
+			yy += spiral[j].dy * engine.scale_y;
 
 			ball->ang = atan2(spiral[j].dy, spiral[j].dx) * RAD_TO_DEG;
 			ball->inTunnel = spiral[j].t1;
@@ -375,7 +484,7 @@ void BallChain_Update(BallChain* ballChain, SpiralDot* spiral, int spiralLen, in
 			float _intpart = 0.0f;
 			float _frac = modff(ball->pos, &_intpart);
 			xx = lerp(xx, xx + spiral[j].dx * engine.scale_x, _frac);
-			yy = lerp(yy, yy + spiral[j].dy * engine.scale_x, _frac);
+			yy = lerp(yy, yy + spiral[j].dy * engine.scale_y, _frac);
 		}
 
 		ball->x = xx;
@@ -558,7 +667,28 @@ void BallChain_Draw(BallChain* ballChain, bool priorBallsOnly) {
 	// Balls
 	for (int i = 0; i < ballChain->len; i++) {
 		if (ballChain->balls[i].drawPrority == priorBallsOnly)
+		{
+			/* enforce full opacity at draw time to avoid unexpected transparency */
+			ballChain->balls[i].anim.color.a = 255;
 			Ball_Draw(&ballChain->balls[i]);
+			if (ballChain->balls[i].anim.color.a < 255) {
+				FILE* dbg = fopen("/tmp/zuma_balls_alpha.log", "a");
+				if (dbg) {
+					fprintf(dbg, "BallAlpha: idx=%d alpha=%d color=%d frameX=%d startAnim=%d pos=%f\n",
+						i,
+						ballChain->balls[i].anim.color.a,
+						ballChain->balls[i].color,
+						ballChain->balls[i].anim.framePos.x,
+						ballChain->balls[i].startAnim,
+						ballChain->balls[i].pos);
+					fclose(dbg);
+				}
+
+				/* crash here so we can capture a deterministic backtrace/memory image */
+				fflush(NULL);
+				abort();
+			}
+		}
 	}
 	// Blinking
 	if (ballChain->isGlowing) {
