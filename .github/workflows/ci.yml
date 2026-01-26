@@ -29,17 +29,3 @@ jobs:
 
       - name: Prepare artifacts directory
         run: mkdir -p $GITHUB_WORKSPACE/artifacts
-
-      - name: Run game headless and collect logs
-        run: |
-          # run headless (dummy drivers) for 10s to generate any runtime logs
-          env SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 10s ./build/bin/ZumaHD > $GITHUB_WORKSPACE/artifacts/zuma_run.log 2>&1 || true
-          # copy debug logs if produced
-          cp /tmp/zuma_bullets.log $GITHUB_WORKSPACE/artifacts/ 2>/dev/null || true
-          cp /tmp/zuma_ball_create.log $GITHUB_WORKSPACE/artifacts/ 2>/dev/null || true
-
-      - name: Upload runtime logs
-        uses: actions/upload-artifact@v4
-        with:
-          name: zuma-logs
-          path: artifacts

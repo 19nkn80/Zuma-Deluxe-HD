@@ -23,22 +23,10 @@ void Ball_Init(Ball* ball, float pos, float x, float y, char isPusher,
 	
 	Ball_InitAnim(ball);
 
-	/* Log creation for debugging color/frame issues */
-	{
-		FILE* dbg = fopen("/tmp/zuma_ball_create.log", "a");
-		if (dbg) {
-			fprintf(dbg, "BallInit: color=%d frameX=%d frameY=%d pos=%f\n", ball->color, ball->anim.framePos.x, ball->anim.framePos.y, ball->pos);
-			fclose(dbg);
-		}
-	}
+	/* Ball creation debug logs removed on main branch */
 
 	/* Defensive: ensure color in valid range (0..5) and frame fits texture */
 	if (ball->color < 0 || ball->color > 5) {
-		FILE* dbg = fopen("/tmp/zuma_ball_create.log", "a");
-		if (dbg) {
-			fprintf(dbg, "BadColorInit: orig_color=%d pos=%f -> clamped\n", ball->color, ball->pos);
-			fclose(dbg);
-		}
 		ball->color = (char)(abs(ball->color) % 6);
 		/* re-init animation with corrected color */
 		Ball_InitAnim(ball);
@@ -111,23 +99,9 @@ void Ball_Copy(Ball* src, Ball* dst) {
 	dst->combo = src->combo;
 	dst->bonus = src->bonus;
 	dst->anim = src->anim;
-	/* Defensive: validate colors */
+	/* Defensive: validate colors and avoid debug copy logs on main */
 	if (src->color < 0 || src->color > 5) {
-		FILE* dbg = fopen("/tmp/zuma_ball_copy.log", "a");
-		if (dbg) {
-			fprintf(dbg, "BadSrcColorCopy: src_color=%d -> clamped\n", src->color);
-			fclose(dbg);
-		}
 		src->color = (char)(abs(src->color) % 6);
-	}
-
-	/* log copies to help track propagated frame offsets/colors */
-	{
-		FILE* dbg = fopen("/tmp/zuma_ball_copy.log", "a");
-		if (dbg) {
-			fprintf(dbg, "BallCopy: src_color=%d dst_color=%d frameX=%d frameY=%d\n", src->color, dst->color, dst->anim.framePos.x, dst->anim.framePos.y);
-			fclose(dbg);
-		}
 	}
 	/* force full opacity on copied anims to avoid propagating transient fade states */
 	dst->anim.color.a = 255;
