@@ -14,6 +14,22 @@ Table of Contents
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Important fixes](#important-fixes)
+````markdown
+# Zuma Deluxe HD — Linux build 🇬🇧
+
+![Language](https://img.shields.io/badge/language-C-blue)
+![Platform](https://img.shields.io/badge/platform-Linux-orange)
+![Status](https://img.shields.io/badge/status-experimental-yellow)
+
+Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. The steps are intentionally compact — concrete commands and notes appear below.
+
+There are currently no prebuilt binaries or packages available; the project is still in an early phase. Any release information will be noted here.
+
+Table of Contents
+- [Short description](#short-description)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Important fixes](#important-fixes)
 - [CMake](#cmake)
 - [Build & Run](#build--run)
 - [Project layout](#project-layout)
@@ -116,10 +132,6 @@ ln -s ../../content content
 
 See file: [LICENSE](LICENSE)
 
----
-
-
-````
 ---
 
 
