@@ -8,6 +8,16 @@
 Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. Steps are kept compact — commands and notes are provided below.
 
 There are currently no prebuilt binaries or packages available, as the project is still in an early state. Any changes regarding releases will be noted here.
+```markdown
+# Zuma Deluxe HD — Linux build 🇬🇧
+
+![Language](https://img.shields.io/badge/language-C-blue)
+![Platform](https://img.shields.io/badge/platform-Linux-orange)
+![Status](https://img.shields.io/badge/status-experimental-yellow)
+
+Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. Steps are kept compact — commands and notes are provided below.
+
+There are currently no prebuilt binaries or packages available, as the project is still in an early state. Any changes regarding releases will be noted here.
 
 Table of Contents
 - [Short description](#short-description)
@@ -27,7 +37,11 @@ This repository contains the source code of *Zuma Deluxe HD* with adaptations fo
 
 Install the required system packages (Debian/Ubuntu):
 
-### Prerequisites (Debian/Ubuntu)
+# Zuma Deluxe HD — Build & Dependencies (Linux)
+
+Short guide to build and run the project on Linux. Focus on CMake/make and required libraries.
+
+## Prerequisites (Debian/Ubuntu)
 
 Install the packages below:
 
@@ -98,7 +112,7 @@ ln -s ../../content content
 
 ## Troubleshooting
 
-- Run `git pull` before `git push`: if `git push` is rejected, run `git.pull --rebase origin main` and then push.
+- Run `git pull` before `git push`: if `git push` is rejected, run `git pull --rebase origin main` and then push.
 - Linker errors: verify that `lib/bass` is installed and available in `LD_LIBRARY_PATH` or `/usr/local/lib`.
 
 ## Project layout
@@ -113,5 +127,6 @@ ln -s ../../content content
 See file: [LICENSE](LICENSE)
 
 ---
+
 
 ```
