@@ -115,6 +115,34 @@ char Bullet_IsColliding(Bullet* bullet, Ball* ball) {
 	return dist < DISTANCE_TO_COLLIDE ? 1:0;
 }
 
+// Detect if a bullet passed through a gap between two adjacent balls.
+// Returns index where to insert (between i and i+1 -> returns i+1), or -1.
+int Bullet_IsCollidingWithGap(Bullet* bullet, BallChain* ballChain) {
+	// threshold to hit the midpoint between balls (squared distance)
+	const float GAP_COLLIDE_DIST = DISTANCE_TO_COLLIDE / 4; // tighter than ball collision
+
+	for (int i = 0; i < ballChain->len - 1; i++) {
+		Ball* b1 = &ballChain->balls[i];
+		Ball* b2 = &ballChain->balls[i+1];
+
+		// ignore exploding or tunnel balls
+		if (b1->isExploding || b2->isExploding || b1->inTunnel || b2->inTunnel)
+			continue;
+
+		// if bullet is already colliding with one of the balls, not a gap
+		if (Bullet_IsColliding(bullet, b1) || Bullet_IsColliding(bullet, b2))
+			continue;
+
+		float mx = (b1->x + b2->x) * 0.5f;
+		float my = (b1->y + b2->y) * 0.5f;
+
+		float dist = (bullet->x - mx) * (bullet->x - mx) + (bullet->y - my) * (bullet->y - my);
+		if (dist < GAP_COLLIDE_DIST)
+			return i + 1;
+	}
+	return -1;
+}
+
 int Bullet_IsCollidingWithChain(Bullet* bullet, BallChain* ballChain) {
 	for (int i = 0; i < ballChain->len; i++) {
 		if (!ballChain->balls[i].isExploding && 
@@ -134,7 +162,10 @@ void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballCh
 
 		if (collBall != -1) {
 			bulletsArr->bullets[i].onScreen = 0;
-			
+            
+			FILE* dbg = fopen("/tmp/zuma_bullets.log", "a");
+			if (dbg) { fprintf(dbg, "HitBall: idx=%d bullet=(%f,%f) color=%d collBall=%d\n", i, bulletsArr->bullets[i].x, bulletsArr->bullets[i].y, bulletsArr->bullets[i].color, collBall); fclose(dbg); }
+
 			char isInsertBack = Bullet_isInsertInBack(
 				&bulletsArr->bullets[i], 
 				&ballChain->balls[collBall], spiral);
@@ -143,6 +174,17 @@ void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballCh
 
 		    BallChain_Insert(ballChain, collBall, 
 				bulletsArr->bullets[i].color, isInsertBack);
+		}
+		else {
+			// try gap-shot detection (bullet passed between two balls)
+			int gapIdx = Bullet_IsCollidingWithGap(&bulletsArr->bullets[i], ballChain);
+			if (gapIdx != -1) {
+				bulletsArr->bullets[i].onScreen = 0;
+				FILE* dbg2 = fopen("/tmp/zuma_bullets.log", "a");
+				if (dbg2) { fprintf(dbg2, "GapDetected: idx=%d bullet=(%f,%f) color=%d gapInsert=%d\n", i, bulletsArr->bullets[i].x, bulletsArr->bullets[i].y, bulletsArr->bullets[i].color, gapIdx); fclose(dbg2); }
+				// insert at gap (not inserting to back)
+				BallChain_Insert(ballChain, gapIdx, bulletsArr->bullets[i].color, 0);
+			}
 		}
 	}
 }

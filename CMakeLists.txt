@@ -49,3 +49,12 @@ add_custom_target(copy_content ALL
 )
 
 add_dependencies(${PROJECT_NAME} copy_content)
+
+# Optional unit tests
+option(BUILD_TESTS "Build unit tests" ON)
+if(BUILD_TESTS)
+    add_executable(test_gap tests/test_gap.c)
+    target_include_directories(test_gap PRIVATE ${SDL2_INCLUDE_DIRS} ${EXPAT_INCLUDE_DIRS} include)
+    enable_testing()
+    add_test(NAME test_gap COMMAND ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/test_gap)
+endif()

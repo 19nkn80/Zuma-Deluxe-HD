@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, '0.1.0_beta' ]
+  pull_request:
+    branches: [ main, '0.1.0_beta' ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config rsync libsdl2-dev libsdl2-image-dev libexpat1-dev
+
+      - name: Configure
+        run: cmake -DBUILD_TESTS=ON -S . -B build
+
+      - name: Build
+        run: cmake --build build -- -j$(nproc)
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure -j1
+
+      - name: Prepare artifacts directory
+        run: mkdir -p $GITHUB_WORKSPACE/artifacts
+
+      - name: Run game headless and collect logs
+        run: |
+          # run headless (dummy drivers) for 10s to generate any runtime logs
+          env SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 10s ./build/bin/ZumaHD > $GITHUB_WORKSPACE/artifacts/zuma_run.log 2>&1 || true
+          # copy debug logs if produced
+          cp /tmp/zuma_bullets.log $GITHUB_WORKSPACE/artifacts/ 2>/dev/null || true
+          cp /tmp/zuma_ball_create.log $GITHUB_WORKSPACE/artifacts/ 2>/dev/null || true
+
+      - name: Upload runtime logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: zuma-logs
+          path: artifacts
