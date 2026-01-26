@@ -19,15 +19,15 @@ Table of Contents
 - [Project layout](#project-layout)
 - [License](#license)
 
-## Short description 🇬🇧
+## Short description
 
 This repository contains the source code of *Zuma Deluxe HD* with adaptations for Linux. The original project can be found at https://github.com/GalaxyShad/Zuma-Deluxe-HD/
 
-## Requirements 🇬🇧
+## Requirements
 
 Install the required system packages (Debian/Ubuntu):
 
-### Prerequisites (Debian/Ubuntu) 🇬🇧
+### Prerequisites (Debian/Ubuntu)
 
 Install the packages below:
 
@@ -53,7 +53,7 @@ unzip lib/bass-fx-linux.zip -d lib/bass-fx
 
 Note: filenames and links may change; check the un4seen website.
 
-## Build (CMake + make) 🇬🇧
+## Build (CMake + make)
 
 Recommended steps in the project root:
 
@@ -74,7 +74,7 @@ cd bin
 
 If CMake reports missing includes or linker errors related to `lib/bass`, adjust `CMakeLists.txt` or set `LD_LIBRARY_PATH` to the `lib/bass` folder.
 
-### Optional: Debug / ASan build 🇬🇧
+### Optional: Debug / ASan build
 
 For debugging with AddressSanitizer use a debug configuration:
 
@@ -85,7 +85,7 @@ make -j$(nproc)
 
 (CMake options depend on the `CMakeLists.txt`; you may need to extend `CFLAGS`/`CXXFLAGS` manually.)
 
-## Important notes 🇬🇧
+## Important notes
 
 - `content/` contains levels, images and sounds. Ensure `engine.contentPath` points to this directory (default: `content/`).
 - Some files are expected under `build/bin/content` — if required, create a symlink in `build/bin`:
@@ -96,19 +96,19 @@ ln -s ../../content content
 ```
 - On some systems additional dev packages (e.g. `libasound2-dev`) may be required for audio.
 
-## Troubleshooting 🇬🇧
+## Troubleshooting
 
 - Run `git pull` before `git push`: if `git push` is rejected, run `git.pull --rebase origin main` and then push.
 - Linker errors: verify that `lib/bass` is installed and available in `LD_LIBRARY_PATH` or `/usr/local/lib`.
 
-## Project layout 🇬🇧
+## Project layout
 
 - `src/` — source code
 - `content/` — game content (levels, images, sounds)
 - `lib/` — third-party libraries (e.g. `lib/bass`)
 - `build/` — build output
 
-## License 🇬🇧
+## License
 
 See file: [LICENSE](LICENSE)
 

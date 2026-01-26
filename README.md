@@ -1,4 +1,4 @@
-# Zuma Deluxe HD — Linux build 🇩🇪
+# Zuma Deluxe HD — Linux build 🇬🇧
 
 ![Language](https://img.shields.io/badge/language-C-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux-orange)
@@ -18,18 +18,18 @@ Inhaltsverzeichnis
 - [Ordnerstruktur](#ordnerstruktur)
 - [Lizenz](#lizenz)
 
-## Kurzbeschreibung 🇩🇪
+## Kurzbeschreibung
 
 Dieses Repository enthält den Quellcode von *Zuma Deluxe HD* mit Anpassungen für Linux. Das Original ist unter https://github.com/GalaxyShad/Zuma-Deluxe-HD/ zu finden
 
-## Voraussetzungen 🇩🇪
+## Voraussetzungen
 
 Installiere die benötigten Systempakete (Debian/Ubuntu):
-# Zuma Deluxe HD — Build & Abhängigkeiten (Linux) 🇩🇪
+# Zuma Deluxe HD — Build & Abhängigkeiten (Linux)
 
 Kurzanleitung, um das Projekt unter Linux zu bauen und auszuführen. Konzentriert auf CMake/make und benötigte Bibliotheken.
 
-## Voraussetzungen (Debian/Ubuntu) 🇩🇪
+## Voraussetzungen (Debian/Ubuntu)
 
 Installiere die benötigten Pakete:
 
@@ -55,7 +55,7 @@ unzip lib/bass-fx-linux.zip -d lib/bass-fx
 
 Hinweis: Dateinamen und Links können sich ändern; prüfe die un4seen-Webseite.
 
-## Build (CMake + make) 🇩🇪
+## Build (CMake + make)
 
 Empfohlene Schritte im Projekt-Root:
 
@@ -76,7 +76,7 @@ cd bin
 
 Wenn CMake Linker- oder Include-Fehler wegen `lib/bass` auftreten, passe `CMakeLists.txt` an oder setze `LD_LIBRARY_PATH` auf das entsprechende `lib/bass`-Verzeichnis.
 
-### Optional: Debug / ASan-Build 🇩🇪
+### Optional: Debug / ASan-Build
 
 Für Debugging mit AddressSanitizer kannst du eine Debug-Konfiguration nutzen:
 
@@ -87,7 +87,7 @@ make -j$(nproc)
 
 (Die CMake-Optionen hängen von der vorhandenen `CMakeLists.txt` ab; ggf. `CFLAGS`/`CXXFLAGS` erweitern.)
 
-## Wichtige Hinweise 🇩🇪
+## Wichtige Hinweise
 
 - `content/` enthält Level, Bilder und Sounds. Stelle sicher, dass `engine.contentPath` korrekt auf dieses Verzeichnis zeigt (Standard: `content/`).
 - Manche Bilder/Level-Dateien sind im Projekt unter `build/bin/content` erwartet — falls nötig, erzeuge symbolische Links im `build/bin`-Verzeichnis:
@@ -99,19 +99,19 @@ ln -s ../../content content
 
 - Auf einigen Systemen sind zusätzliche dev-Pakete (z.B. `libasound2-dev`) für Audio nötig.
 
-## Fehlerbehebung 🇩🇪
+## Fehlerbehebung
 
 - `git pull` vor `git push`: Wenn `git push` abgelehnt wird, führe `git pull --rebase origin main` aus und pushe danach.
 - Linker-Fehler: Prüfe, ob `lib/bass` korrekt installiert und in `LD_LIBRARY_PATH` oder `/usr/local/lib` vorhanden ist.
 
-## Ordnerübersicht 🇩🇪
+## Ordnerübersicht
 
 - `src/` — Quellcode
 - `content/` — Spielinhalte (Levels, Bilder, Sounds)
 - `lib/` — Drittanbieter-Bibliotheken (z. B. `lib/bass`)
 - `build/` — Build-Ausgabe
 
-## Lizenz 🇩🇪
+## Lizenz
 
 Siehe Datei: [LICENSE](LICENSE)
 
