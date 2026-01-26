@@ -1,4 +1,4 @@
-```markdown
+````markdown
 # Zuma Deluxe HD — Linux build 🇬🇧
 
 ![Language](https://img.shields.io/badge/language-C-blue)
@@ -27,7 +27,7 @@ This repository contains the source code of *Zuma Deluxe HD* with adaptations fo
 
 Install the required system packages (Debian/Ubuntu):
 
-# Zuma Deluxe HD — Build & Dependencies (Linux)
+## Zuma Deluxe HD — Build & Dependencies (Linux)
 
 Short guide to build and run the project on Linux. Focus on CMake/make and required libraries.
 
@@ -119,4 +119,4 @@ See file: [LICENSE](LICENSE)
 ---
 
 
-```
+````
