@@ -81,6 +81,9 @@ int main(void) {
     gap = Bullet_IsCollidingWithGap(&b, &chain);
     failures += expect(gap, -1, "midpoint but ball1 inTunnel (gap)");
 
+    /* reset tunnel flag for next tests */
+    chain.balls[1].inTunnel = 0;
+
     // Bullet exactly in midpoint -> should detect gap
     b.x = 210.0f; b.y = 100.0f; b.color = 3;
     run_case("midpoint (expected gap)", &chain, &b);
