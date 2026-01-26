@@ -8,7 +8,6 @@
 Short instructions to compile and run the *Zuma Deluxe HD* fork on Linux. Steps are kept compact — commands and notes are provided below.
 
 There are currently no prebuilt binaries or packages available, as the project is still in an early state. Any changes regarding releases will be noted here.
-```markdown
 
 Table of Contents
 - [Short description](#short-description)
