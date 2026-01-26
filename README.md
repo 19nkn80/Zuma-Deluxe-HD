@@ -1,4 +1,4 @@
-# Zuma Deluxe HD — Linux build 🇬🇧
+# Zuma Deluxe HD — Linux build 🇩🇪
 
 ![Language](https://img.shields.io/badge/language-C-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux-orange)
