@@ -96,6 +96,6 @@ const char *filesFonts[FONTS_COUNT] = {
     "nativealienextended18",
 };
 
-const char fileMusic[9] = "zuma.mo3";
+const char fileMusic[8] = "zuma.it";
 
 #endif

@@ -689,8 +689,10 @@ void DialogueBox_UpdateOptions(DialogueBox* db) {
     }
 
     if (Slider_IsDragging(&db->sliders[0])) {
-        BASS_ChannelSetAttribute(engine.music, 
-            BASS_ATTRIB_VOL, engine.volMus);
+        ma_sound_set_volume(engine.music, engine.volMus);
+    }
+    if (Slider_IsDragging(&db->sliders[1])) {
+        ma_sound_set_volume(&engine.soundsGroup, engine.volSnd);
     }
 }
 

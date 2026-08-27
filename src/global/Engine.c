@@ -3,6 +3,8 @@
 #include <unistd.h>
 #include <string.h>
 
+#include "miniaudio_sdl_driver.h"
+
 // ==== Common ==== //
 void Engine_PushError(const char* header, const char* main) {
     char errMsg[STR_ERR_BUFFER_SIZE];
@@ -81,9 +83,11 @@ int Engine_Init() {
     engine.scale_x = 1.5;
     engine.scale_y = 1.5;
 
-    engine.music = 0;
+    engine.music = NULL;
     engine.sounds = NULL;
     engine.soundsLen = 0;
+    engine.soundsSfx = NULL;
+    engine.soundsSfxLen = 0;
 
     engine.volMus = 1.0f;
     engine.volSnd = 1.0f;
@@ -104,12 +108,13 @@ int Engine_Init() {
         return 0;
     }
 
-   
-    if (!BASS_Init(-1, MUSIC_FREQUENCY, BASS_DEVICE_STEREO, 0, NULL)) {
-        Engine_PushErrorCode("Bass.dll initialization error", 
-                                BASS_ErrorGetCode());
+    ma_result result = miniaudio_sdl_driver_init(&engine.maEngine);
+    if(result != MA_SUCCESS) {
+        Engine_PushError("Failed to initialize miniaudio engine:",
+                            ma_result_description(result));
         return 0;
     }
+    ma_sound_group_init(&engine.maEngine, 0, NULL, &engine.soundsGroup);
 
     return 1;
 }
@@ -133,7 +138,6 @@ void Engine_SetContentPathFromExe() {
 }
 
 void Engine_Destroy() {
-
     /* Graphics */
     for (int i = 0; i < engine.texturesLen; i++)
         SDL_DestroyTexture(engine.textures[i]);
@@ -149,19 +153,31 @@ void Engine_Destroy() {
     engine.render = NULL;
 
     /* Sound and music */
-    for (int i = 0; i < engine.soundsLen; i++) 
-        BASS_SampleFree(engine.sounds[i]);
+    for (int i = 0; i < engine.soundsLen; i++) {
+        Engine_StopSound(i);
+        ma_sound_uninit(engine.sounds[i]);
+        free(engine.sounds[i]);
+    }
     free(engine.sounds);
+    engine.sounds = NULL;
 
-    for (int i = 0; i < engine.soundsSfxLen; i++) 
-        BASS_StreamFree(engine.soundsSfx[i]);
+    for (int i = 0; i < engine.soundsSfxLen; i++) {
+        Engine_StopSoundSfx(i);
+        ma_sound_uninit(engine.soundsSfx[i]);
+        free(engine.soundsSfx[i]);
+    }
     free(engine.soundsSfx);
+    engine.soundsSfx = NULL;
+    ma_sound_group_uninit(&engine.soundsGroup);
 
-    BASS_MusicFree(engine.music);
+    Engine_StopMusic();
+    ma_sound_uninit(engine.music);
+    free(engine.music);
+    engine.music = NULL;
 
-    SDL_Quit();
+    miniaudio_sdl_driver_uninit();
     IMG_Quit();
-    BASS_Free();
+    SDL_Quit();
 }
 
 /////////////////////////////////////////////////////////////////////////
@@ -689,23 +705,41 @@ int Engine_MusicLoad(const char* fileName) {
     char path[STR_PATH_BUFFER_SIZE];
     snprintf(path, STR_PATH_BUFFER_SIZE, "%s/music/%s", engine.contentPath, fileName);
 
-    engine.music = BASS_MusicLoad(
-        FALSE, path, 0, 0, BASS_SAMPLE_LOOP, MUSIC_FREQUENCY);
+    engine.music = malloc(sizeof(ma_sound));
+    if (!engine.music) {
+        Engine_PushErrorFile(fileName, "Out of memory.");
+        return 0;
+    }
 
-    if (engine.music == 0) {
-        Engine_PushErrorFileCode(fileName, BASS_ErrorGetCode());
+    ma_result result = ma_libxmp_ds_init(path, &engine.maXmp);
+    if (result != MA_SUCCESS) {
+        Engine_PushErrorFile(fileName, ma_result_description(result));
+        return 0;
+    }
+
+    result = ma_sound_init_from_data_source(&engine.maEngine, &engine.maXmp,
+        MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_LOOPING | MA_SOUND_FLAG_NO_PITCH | MA_SOUND_FLAG_NO_SPATIALIZATION,
+        NULL, engine.music);
+    if (result != MA_SUCCESS) {
+        Engine_PushErrorFile(fileName, ma_result_description(result));
         return 0;
     }
 
     return 1;
 }
 
-HSAMPLE Engine_SoundLoad(const char* fileName) {
-    HSAMPLE sound = BASS_SampleLoad(
-        FALSE, fileName, 0, 0, 65535, 0);
-
+ma_sound* Engine_SoundLoad(const char* fileName) {
+    ma_sound *sound = malloc(sizeof(ma_sound));
     if (!sound) {
-        Engine_PushErrorFileCode(fileName, BASS_ErrorGetCode());
+        Engine_PushErrorFile(fileName, "Out of memory.");
+        return 0;
+    }
+
+    ma_result result = ma_sound_init_from_file(&engine.maEngine, fileName,
+        MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_PITCH | MA_SOUND_FLAG_NO_SPATIALIZATION,
+        &engine.soundsGroup, NULL, sound);
+    if (result != MA_SUCCESS) {
+        Engine_PushErrorFile(fileName, ma_result_description(result));
         return 0;
     }
 
@@ -716,7 +750,7 @@ int Engine_SoundsLoad(const char** files, int n) {
     if (n <= 0)
         return 0;
 
-    engine.sounds = (HSAMPLE*)malloc(sizeof(HSAMPLE*) * n);
+    engine.sounds = malloc(sizeof(ma_sound*) * n);
     if (!engine.sounds) {
         Engine_PushError("Critical Error!", "Out of memory.");
         return 0;
@@ -735,14 +769,18 @@ int Engine_SoundsLoad(const char** files, int n) {
     return 1;
 }
 
-HSTREAM Engine_SoundSfxLoad(const char* fileName) {
-    HSTREAM sound = BASS_StreamCreateFile(
-        FALSE, fileName, 0, 0, 
-        BASS_STREAM_DECODE);
-    sound = BASS_FX_TempoCreate(sound, BASS_SAMPLE_FX);
-
+ma_sound* Engine_SoundSfxLoad(const char* fileName) {
+    ma_sound *sound = malloc(sizeof(ma_sound));
     if (!sound) {
-        Engine_PushErrorFileCode(fileName, BASS_ErrorGetCode());
+        Engine_PushErrorFile(fileName, "Out of memory.");
+        return 0;
+    }
+
+    ma_result result = MA_SUCCESS;
+    result = ma_sound_init_from_file(&engine.maEngine, fileName,
+        MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIALIZATION, &engine.soundsGroup, NULL, sound);
+    if (result != MA_SUCCESS) {
+        Engine_PushErrorFile(fileName, ma_result_description(result));
         return 0;
     }
 
@@ -753,7 +791,7 @@ int Engine_SoundsSfxLoad(const char** files, int n) {
     if (n <= 0)
         return 0;
 
-    engine.soundsSfx = (HSTREAM*)malloc(sizeof(HSTREAM*) * n);
+    engine.soundsSfx = malloc(sizeof(ma_sound*) * n);
     if (!engine.soundsSfx) {
         Engine_PushError("Critical Error!", "Out of memory.");
         return 0;
@@ -772,7 +810,7 @@ int Engine_SoundsSfxLoad(const char** files, int n) {
     return 1;
 }
 
-HSAMPLE Engine_GetSoundSample(int soundID) {
+ma_sound* Engine_GetSoundSample(int soundID) {
     if (soundID < 0 || soundID >= engine.soundsLen)
         return 0;
 
@@ -780,58 +818,44 @@ HSAMPLE Engine_GetSoundSample(int soundID) {
 }
 
 void Engine_PlayMusic(int musicID) {
-    if (!BASS_ChannelIsActive(engine.music)) {
-        BASS_ChannelSetAttribute(engine.music, 
-            BASS_ATTRIB_VOL, engine.volMus);
-        BASS_ChannelPlay(engine.music, FALSE);
-    }
-
-    BASS_ChannelSetPosition(
-        engine.music, 
-        MAKELONG(musicID, 0), 
-        BASS_POS_MUSIC_ORDER
-    );
+    xmp_set_position(engine.maXmp.ctx, musicID);
+    if(!ma_sound_is_playing(engine.music))
+        ma_sound_start(engine.music);
 }
 
 void Engine_StopMusic() {
-    BASS_ChannelStop(engine.music);
+    ma_sound_stop(engine.music);
 }
 
 void Engine_PlaySound(int soundID) {
     if (soundID < 0 || soundID >= engine.soundsLen)
         return;
 
-    HCHANNEL ch = BASS_SampleGetChannel(
-        engine.sounds[soundID], FALSE);
-
-    BASS_ChannelSetAttribute(ch, BASS_ATTRIB_VOL, engine.volSnd);
-    BASS_ChannelPlay(ch, FALSE);
+    ma_sound_seek_to_pcm_frame(engine.sounds[soundID], 0); /* rewind */
+    ma_sound_start(engine.sounds[soundID]);
 }
 
 void Engine_StopSound(int soundID) {
     if (soundID < 0 || soundID >= engine.soundsLen)
         return;
 
-    BASS_SampleStop(engine.sounds[soundID]);
+    ma_sound_stop(engine.sounds[soundID]);
 }
 
 void Engine_PlaySoundSfxPitch(int soundID, float pitch) {
     if (soundID < 0 || soundID >= engine.soundsSfxLen) return;
     if (!engine.soundsSfx) return;
-    HSTREAM ch = engine.soundsSfx[soundID];
-    if (!ch) return;
 
-    BASS_ChannelSetAttribute(ch, BASS_ATTRIB_TEMPO_PITCH, pitch);
-    BASS_ChannelSetAttribute(ch, BASS_ATTRIB_VOL, engine.volSnd);
-    BASS_ChannelPlay(ch, TRUE);
+    ma_sound_seek_to_pcm_frame(engine.soundsSfx[soundID], 0); /* rewind */
+    ma_sound_start(engine.soundsSfx[soundID]);
+    ma_sound_set_pitch(engine.soundsSfx[soundID], (pitch+60.f)/60.f);
 }
 
 void Engine_StopSoundSfx(int soundID) {
     if (soundID < 0 || soundID >= engine.soundsSfxLen) return;
     if (!engine.soundsSfx) return;
-    HSTREAM ch = engine.soundsSfx[soundID];
-    if (!ch) return;
-    BASS_ChannelStop(ch);
+
+    ma_sound_stop(engine.soundsSfx[soundID]);
 }
 
 /////////////////////////////////////////////////////////////////////////
@@ -908,6 +932,7 @@ int Engine_LoadSettings() {
     int mus = -1;
     if (fscanf(file, "%d", &mus) == 1 && mus >= 0 && mus <= 100) {
         engine.volMus = (float)mus / 100.0f;
+        ma_sound_set_volume(engine.music, engine.volMus);
     } else {
         Engine_PushError("Failed to load \"settings.txt\"",
             "Invalid parameter value MUSIC.");
@@ -926,6 +951,7 @@ int Engine_LoadSettings() {
     int snd = -1;
     if (fscanf(file, "%d", &snd) == 1 && snd >= 0 && snd <= 100) {
         engine.volSnd = (float)snd / 100.0f;
+        ma_sound_set_volume(&engine.soundsGroup, engine.volSnd);
     } else {
         Engine_PushError("Failed to load \"settings.txt\"",
             "Invalid parameter value SOUNDS.");

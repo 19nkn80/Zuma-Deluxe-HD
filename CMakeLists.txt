@@ -10,34 +10,40 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 find_package(SDL2 REQUIRED)
 find_package(SDL2_image REQUIRED)
 find_package(EXPAT REQUIRED)
+#find_package(Vorbis CONFIG REQUIRED) # needs unreleased 1.3.8
+find_package(PkgConfig QUIET REQUIRED)
+pkg_check_modules(VorbisFile REQUIRED IMPORTED_TARGET vorbisfile)
+find_package(libxmp CONFIG REQUIRED)
 
 # Source files
-file(GLOB_RECURSE SOURCES "src/*.c")
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.c" "lib/*.c")
 
 # Executable
 add_executable(${PROJECT_NAME} ${SOURCES})
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    MA_USE_STDINT
+    MA_NO_ENCODING MA_NO_FLAC MA_NO_MP3 MA_NO_GENERATION
+    MA_NO_DEVICE_IO MA_NO_THREADING
+    MA_DEBUG_OUTPUT
+)
 
 # Include directories
 target_include_directories(${PROJECT_NAME} PRIVATE 
     ${SDL2_INCLUDE_DIRS}
     ${EXPAT_INCLUDE_DIRS}
-    lib/bass/c
-    lib/bass-fx/C
+    lib
     include
 )
-
-# Verwende relative Link-Verzeichnisse (relativ zum Build-Ordner)
-set(BASS_LIB_DIR "${CMAKE_SOURCE_DIR}/lib/bass/libs/x86_64")
-set(BASSFX_LIB_DIR "${CMAKE_SOURCE_DIR}/lib/bass-fx/libs/x86_64")
-link_directories(${BASS_LIB_DIR} ${BASSFX_LIB_DIR})
 
 # Link libraries (verwende Bibliotheksnamen, Linker nutzt die oben angegebenen -L Pfade)
 target_link_libraries(${PROJECT_NAME} 
     ${SDL2_LIBRARIES}
     SDL2_image
     ${EXPAT_LIBRARIES}
-    ${CMAKE_SOURCE_DIR}/lib/bass/libs/x86_64/libbass.so
-    ${CMAKE_SOURCE_DIR}/lib/bass-fx/libs/x86_64/libbass_fx.so
+    #Vorbis::vorbisfile
+    PkgConfig::VorbisFile
+    libxmp::xmp_shared
     m
 )
 
