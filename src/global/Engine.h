@@ -5,10 +5,10 @@
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
-#include <bass.h>
-#include <bass_fx.h>
+#include <miniaudio.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include "miniaudio_libxmp_data_source.h"
 
 #define STR_ERR_BUFFER_SIZE 128
 #define STR_PATH_BUFFER_SIZE 256
@@ -16,8 +16,6 @@
 #if 0
 /* content paths are resolved at runtime via Engine_SetContentPathFromExe() */
 #endif
-
-#define MUSIC_FREQUENCY 44100
 
 #define WINDOW_WIDTH 1280.0
 #define WINDOW_HEIGHT 720.0
@@ -56,15 +54,19 @@ struct {
 	/* Scores */
 	
 
-    /* Sound and Music */
+	/* Sound and Music */
+	ma_engine		maEngine;
+	ma_libxmp_ds	maXmp;
+
 	float 			volMus;
 	float 			volSnd;
 
-    HMUSIC 			music;
+	ma_sound*		music;
 	unsigned int 	soundsLen;
-	HSAMPLE* 		sounds;
+	ma_sound**		sounds;
 	unsigned int 	soundsSfxLen;
-	HSTREAM*		soundsSfx;
+	ma_sound**		soundsSfx;
+	ma_sound_group	soundsGroup;
 } engine;
 
 void Engine_PushError(const char*, const char*);
@@ -107,11 +109,11 @@ void Engine_DrawTextExtScale(const char* str, int fontID,
 /* === Sound and Music === */
 int Engine_MusicLoad(const char*);
 
-HSAMPLE Engine_SoundLoad(const char*);
-HSTREAM Engine_SoundSfxLoad(const char*);
+ma_sound* Engine_SoundLoad(const char*);
+ma_sound* Engine_SoundSfxLoad(const char*);
 int Engine_SoundsLoad(const char**, int);
 int Engine_SoundsSfxLoad(const char**, int);
-HSAMPLE Engine_GetSoundSample(int);
+ma_sound* Engine_GetSoundSample(int);
 
 void Engine_PlayMusic(int);
 void Engine_StopMusic();

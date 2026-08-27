@@ -35,25 +35,8 @@ Installiere die benötigten Pakete:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential cmake git libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libexpat1-dev libjpeg-dev libpng-dev
+sudo apt install -y build-essential cmake git libsdl2-dev libsdl2-image-dev libexpat1-dev libjpeg-dev libpng-dev libvorbis-dev libxmp-dev
 ```
-
-Zusätzlich benötigt das Projekt die proprietäre BASS-Audio-Bibliothek (nicht in Paketquellen):
-
-- `libbass` (BASS) — Audio-Engine von un4seen. Lade das passende Linux-Paket von https://www.un4seen.com/files/ herunter und lege die Dateien in `lib/bass/`.
-- `libbass_fx` (optional) — BASS-FX Erweiterungen (empfohlen für Musik/effekte). Ebenfalls in `lib/bass-fx/` ablegen.
-
-Beispiel (Download & Entpacken):
-
-```bash
-mkdir -p lib
-wget https://www.un4seen.com/files/bass24-linux.zip -O lib/bass-linux.zip
-unzip lib/bass-linux.zip -d lib/bass
-wget https://www.un4seen.com/files/bass_fx-linux.zip -O lib/bass-fx-linux.zip
-unzip lib/bass-fx-linux.zip -d lib/bass-fx
-```
-
-Hinweis: Dateinamen und Links können sich ändern; prüfe die un4seen-Webseite.
 
 ## Build (CMake + make)
 
@@ -73,8 +56,6 @@ make -j$(nproc)
 cd bin
 ./ZumaHD
 ```
-
-Wenn CMake Linker- oder Include-Fehler wegen `lib/bass` auftreten, passe `CMakeLists.txt` an oder setze `LD_LIBRARY_PATH` auf das entsprechende `lib/bass`-Verzeichnis.
 
 ### Optional: Debug / ASan-Build
 
@@ -102,13 +83,12 @@ ln -s ../../content content
 ## Fehlerbehebung
 
 - `git pull` vor `git push`: Wenn `git push` abgelehnt wird, führe `git pull --rebase origin main` aus und pushe danach.
-- Linker-Fehler: Prüfe, ob `lib/bass` korrekt installiert und in `LD_LIBRARY_PATH` oder `/usr/local/lib` vorhanden ist.
 
 ## Ordnerübersicht
 
 - `src/` — Quellcode
 - `content/` — Spielinhalte (Levels, Bilder, Sounds)
-- `lib/` — Drittanbieter-Bibliotheken (z. B. `lib/bass`)
+- `lib/` — Drittanbieter-Bibliotheken (z. B. `miniaudio`)
 - `build/` — Build-Ausgabe
 
 ## Lizenz
